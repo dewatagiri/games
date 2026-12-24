@@ -466,15 +466,16 @@ window.SceneRenderer = (function () {
     ctx.roundRect(mx + 3, my + 3, mw - 6, mh - 6, 7);
     ctx.fill();
 
-    for (let i = 0; i < Math.min(4, passengerCount); i++) {
-      const px = mx + 24 + i * ((mw - 48) / Math.max(1, passengerCount - 1 || 1));
+    const shown = Math.min(8, passengerCount);
+    for (let i = 0; i < shown; i++) {
+      const px = mx + 18 + (shown === 1 ? (mw - 36) * 0.5 : i * ((mw - 36) / (shown - 1)));
       const py = my + mh - 10;
       ctx.fillStyle = cabinLight ? "rgba(240, 248, 244, 0.78)" : "rgba(130, 165, 155, 0.36)";
       ctx.beginPath();
-      ctx.arc(px, py - 12, mirrorFocus ? 8 : 5.5, 0, Math.PI * 2);
+      ctx.arc(px, py - 11, mirrorFocus ? 7 : 4.8, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(px, py, mirrorFocus ? 13 : 9, mirrorFocus ? 9 : 6, 0, Math.PI, 0);
+      ctx.ellipse(px, py, mirrorFocus ? 11 : 7.5, mirrorFocus ? 8 : 5.2, 0, Math.PI, 0);
       ctx.fill();
     }
 
