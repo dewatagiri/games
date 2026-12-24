@@ -123,7 +123,7 @@
       score: 0,
       pace: "steady",
       lights: "low",
-      radioFreq: 894,
+      stationId: "era",
       items: diffId === "beginner" ? { kopi: 1 } : {},
       passengers: [],
       anomaliesAvoided: 0,
@@ -164,10 +164,11 @@
     $("valDiffBadge").textContent = loc(diff.label);
     $("valScore").textContent = `${Math.round(state.score * diff.scoreMult)} pts`;
 
+    const activeStation = DATA.fmStations.find((st) => st.id === (state.stationId || "era")) || DATA.fmStations[0];
     $("teleLeg").textContent = `${Math.min(state.legIndex + 1, route.stops.length)} / ${route.stops.length}`;
     $("teleDist").textContent = `${stop.km} / ${route.totalKm} km`;
     $("teleWeather").textContent = loc(stop.weather);
-    $("teleRadio").textContent = `${(state.radioFreq / 10).toFixed(1)} MHz`;
+    $("teleRadio").textContent = window.SoundEngine.isRadioOn() ? activeStation.name : `${activeStation.freq} OFF`;
 
     // Stepper
     $("routeStepper").innerHTML = route.stops
@@ -185,10 +186,8 @@
       b.classList.toggle("active", b.dataset.light === state.lights);
     });
 
-    // Radio
-    $("radioSlider").value = state.radioFreq;
-    $("radioFreqBadge").textContent = `${(state.radioFreq / 10).toFixed(1)} MHz`;
-    updateRadioReadout(false);
+    // FM Radio UI
+    renderFmRadio();
 
     // Inventory
     const invEntries = Object.entries(state.items).filter(([, qty]) => qty > 0);
@@ -217,27 +216,39 @@
     }
   }
 
-  function updateRadioReadout(withSound) {
+  function renderFmRadio() {
     if (!state) return;
     const route = DATA.routes[state.routeId];
-    const diff = DATA.difficulties[state.diffId];
     const stop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
-    const delta = Math.abs(state.radioFreq - stop.radioFreq);
-    const locked = delta <= diff.radioTolerance;
+    const stId = state.stationId || "era";
+    const st = DATA.fmStations.find((x) => x.id === stId) || DATA.fmStations[0];
+    const on = window.SoundEngine.isRadioOn();
 
-    if (locked) {
-      $("radioReadout").textContent = loc(stop.radioMsg);
+    $("btnRadioPower").textContent = on ? "ON" : "OFF";
+    $("btnRadioPower").classList.toggle("on", on);
+    $("btnRadioPower").setAttribute("aria-pressed", String(on));
+    $("fmEq").classList.toggle("playing", on);
+    $("radioStationLabel").textContent = st.name;
+    $("radioTagline").textContent = st.tagline;
+
+    $("fmPresets").innerHTML = DATA.fmStations
+      .map((item) => `
+        <button class="fm-preset-btn ${item.id === stId ? "active" : ""}" data-station="${item.id}">
+          <strong>${item.name}</strong>
+          <span class="fm-preset-lang">${item.langTag}</span>
+        </button>
+      `)
+      .join("");
+
+    if (on) {
+      $("radioReadout").textContent = `${loc(st.chatter)}\n📡 ${loc(stop.radioMsg)}`;
       $("radioReadout").style.color = "var(--good)";
-    } else if (delta <= diff.radioTolerance + 14) {
-      $("radioReadout").textContent = lang === "ms"
-        ? "Isyarat hampir jelas... tala sedikit lagi!"
-        : "Signal almost clear... fine-tune slightly!";
-      $("radioReadout").style.color = "var(--warn)";
     } else {
-      $("radioReadout").textContent = t("radioStatic");
+      $("radioReadout").textContent = lang === "ms"
+        ? "Radio FM dimatikan. Tekan ON atau pilih mana-mana stesen (ERA, SINAR, SURIA, HITZ, MIX) untuk mula mendengar."
+        : "FM Radio is OFF. Tap ON or pick any Malaysian station (ERA, SINAR, SURIA, HITZ, MIX) to tune in.";
       $("radioReadout").style.color = "var(--muted)";
     }
-    if (withSound) window.SoundEngine.radioTick(locked);
   }
 
   function renderCurrentPhase() {
@@ -907,14 +918,25 @@
       });
     });
 
-    // Radio tuner
-    $("radioSlider").addEventListener("input", (e) => {
+    // Malaysian FM Radio Controls
+    $("btnRadioPower").addEventListener("click", () => {
       if (!state) return;
-      state.radioFreq = Number(e.target.value);
-      $("radioFreqBadge").textContent = `${(state.radioFreq / 10).toFixed(1)} MHz`;
-      $("teleRadio").textContent = `${(state.radioFreq / 10).toFixed(1)} MHz`;
-      updateRadioReadout(true);
+      window.SoundEngine.setRadioStation(state.stationId || "era", false);
+      window.SoundEngine.toggleRadio();
+      renderPlayHUD();
+    });
+
+    $("fmPresets").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-station]");
+      if (!btn || !state) return;
+      state.stationId = btn.dataset.station;
+      window.SoundEngine.setRadioStation(state.stationId, true);
+      renderPlayHUD();
       saveState();
+    });
+
+    $("radioVolSlider").addEventListener("input", (e) => {
+      window.SoundEngine.setRadioVolume(Number(e.target.value) / 100);
     });
 
     // Use inventory item

@@ -42,7 +42,8 @@ window.GAME_DATA = {
       headlights: "Lampu",
       lightLow: "Rendah",
       lightFog: "Kabus",
-      radioTitle: "RADIO GELOMBANG PENDEK",
+      radioTitle: "RADIO FM MALAYSIA",
+      radioVol: "Bunyi",
       suppliesTitle: "BEKALAN & KELENGKAPAN",
       manifestTitle: "SENARAI PENUMPANG",
       copyResult: "Salin Keputusan (WhatsApp / X)",
@@ -149,7 +150,8 @@ window.GAME_DATA = {
       headlights: "Lights",
       lightLow: "Low",
       lightFog: "Fog",
-      radioTitle: "SHORTWAVE FIELD RADIO",
+      radioTitle: "MALAYSIA FM RADIO",
+      radioVol: "Volume",
       suppliesTitle: "SUPPLIES & GEAR",
       manifestTitle: "PASSENGER MANIFEST",
       copyResult: "Copy Result (WhatsApp / X)",
@@ -215,6 +217,64 @@ window.GAME_DATA = {
       }
     }
   },
+
+  fmStations: [
+    {
+      id: "era",
+      freq: "103.3",
+      name: "103.3 ERA",
+      langTag: "BM",
+      tagline: "BM · Muzik Hit Terbaik",
+      chatter: {
+        ms: "♪ ERA Malam: Muzik hit tanpa henti menemani pemandu malam di seluruh Malaysia.",
+        en: "♪ ERA Late Night (BM): Non-stop Malaysian hits keeping night drivers awake."
+      }
+    },
+    {
+      id: "sinar",
+      freq: "105.7",
+      name: "105.7 SINAR",
+      langTag: "BM",
+      tagline: "BM · Muzik Retro Terbaik",
+      chatter: {
+        ms: "♪ SINAR Klasik: Balada rock kapak 90-an & kenangan lebuh raya lama.",
+        en: "♪ SINAR Classic (BM): 90s Malay rock ballads & nostalgic highway anthems."
+      }
+    },
+    {
+      id: "suria",
+      freq: "105.3",
+      name: "105.3 SURIA",
+      langTag: "BM",
+      tagline: "BM · Segalanya Hiburan",
+      chatter: {
+        ms: "♪ SURIA Cinta & Santai: Alunan tenang & laporan trafik malam khas untuk anda.",
+        en: "♪ SURIA Night Chill (BM): Acoustic late-night tracks & highway weather updates."
+      }
+    },
+    {
+      id: "hitz",
+      freq: "92.9",
+      name: "92.9 HITZ",
+      langTag: "EN",
+      tagline: "EN · All The Hits, All The Time",
+      chatter: {
+        ms: "♪ HITZ FM (EN): Lagu carta antarabangsa rancak untuk kekal cergas di selekoh.",
+        en: "♪ HITZ FM (EN): Upbeat Top 40 chart toppers to keep your reflexes sharp."
+      }
+    },
+    {
+      id: "mix",
+      freq: "94.5",
+      name: "94.5 MIX",
+      langTag: "EN",
+      tagline: "EN · Today's Best Music",
+      chatter: {
+        ms: "♪ MIX FM (EN): Rentak R&B dan lo-fi malam yang menenangkan kabin.",
+        en: "♪ MIX FM (EN): Smooth late-night R&B & chill grooves for misty drives."
+      }
+    }
+  ],
 
   difficulties: {
     beginner: {

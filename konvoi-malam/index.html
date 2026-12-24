@@ -239,14 +239,27 @@
               </div>
             </div>
 
-            <!-- Shortwave Radio Tuner -->
-            <div class="side-box">
+            <!-- Malaysian FM Car Radio (5 Top Stations: 3 BM, 2 EN) -->
+            <div class="side-box fm-box">
               <div class="side-title-row">
-                <h3 class="side-title" data-i18n="radioTitle">RADIO GELOMBANG PENDEK</h3>
-                <span class="radio-freq-badge" id="radioFreqBadge">89.4</span>
+                <h3 class="side-title">📻 <span data-i18n="radioTitle">RADIO FM MALAYSIA</span></h3>
+                <button class="fm-power-btn" id="btnRadioPower" aria-pressed="false">OFF</button>
               </div>
-              <input type="range" id="radioSlider" min="880" max="1060" step="2" value="894" class="radio-slider" aria-label="Radio frequency tuner" />
-              <p class="radio-readout" id="radioReadout">Tala radio untuk mengesan amaran kabus atau isyarat tempatan...</p>
+              <div class="fm-display">
+                <div class="fm-display-top">
+                  <span class="fm-station-name" id="radioStationLabel">103.3 ERA</span>
+                  <div class="fm-eq" id="fmEq" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+                <span class="fm-tagline" id="radioTagline">BM · Muzik Hit Terbaik</span>
+              </div>
+              <div class="fm-presets" id="fmPresets"></div>
+              <div class="fm-vol-row">
+                <span class="ctrl-label">🔊 <span data-i18n="radioVol">Kelantangan</span></span>
+                <input type="range" id="radioVolSlider" min="0" max="100" step="5" value="65" class="radio-slider" aria-label="FM Radio volume" />
+              </div>
+              <p class="radio-readout" id="radioReadout">Tekan mana-mana stesen FM di atas untuk mula mendengar siaran &amp; amaran laluan.</p>
             </div>
 
             <!-- Inventory / Supplies -->
