@@ -76,7 +76,36 @@ window.GAME_DATA = {
       emptyManifest: "Belum ada penumpang di dalam kenderaan.",
       useBtn: "Guna",
       copiedToast: "Keputusan disalin! Sedia untuk tampal di WhatsApp / X.",
-      radioStatic: "Desir statik... tala perlahan antara 88.0 – 106.0 MHz untuk isyarat jelas."
+      radioStatic: "Desir statik... tala perlahan antara 88.0 – 106.0 MHz untuk isyarat jelas.",
+      a2hsBanner: "Tambah Konvoi Malam ke skrin utama telefon anda",
+      addHomeBtn: "Skrin Utama",
+      shareAppBtn: "Kongsi",
+      footerCaveat: "Fiksyen & hiburan semata-mata. Jangan bermain semasa memandu.",
+      disclaimerLink: "Penafian",
+      privacyLink: "Privasi & Data",
+      termsLink: "Terma",
+      installTitle: "Tambah ke Skrin Utama",
+      closeBtn: "Tutup",
+      wipeDataBtn: "Padam Semua Data Simpanan",
+      wipedToast: "Semua data simpanan tempatan telah dipadam.",
+      linkCopiedToast: "Pautan permainan disalin!",
+      installStrings: {
+        installed: "<b>Konvoi Malam</b> sudah dipasang pada peranti ini.",
+        adding: "Chrome sedang memasang <b>Konvoi Malam</b>. Tunggu beberapa saat.",
+        find: "<b>Ikon tak nampak di skrin utama?</b> Leret ke atas untuk buka senarai semua aplikasi, cari “Konvoi Malam”, tekan lama, kemudian seret ke skrin utama.",
+        and: "<b>Android:</b> dalam Chrome, tekan menu (<b>⋮</b>), pilih <b>“Tambah ke skrin utama”</b>, kemudian pilih <b>“Pasang”</b> atau <b>“Buat pintasan”</b>.",
+        ios: "<b>iPhone atau iPad:</b> buka halaman ini dalam Safari.<br>1. Tekan <b>⋯</b> di sebelah bar alamat Safari, kemudian <b>“Share”</b> (atau ikon kotak dengan anak panah ke atas).<br>2. Leret ke bawah dan tekan <b>“Add to Home Screen”</b>. Jika tidak nampak, tekan “View More” dahulu.<br>3. Tekan <b>“Add”</b> di atas sebelah kanan.<br>Butang Kongsi di halaman ini hanya untuk menghantar pautan.",
+        desktop: "<b>Komputer (Chrome / Edge):</b> klik ikon pasang (<b>⊕</b>) di hujung kanan bar alamat, atau buka menu pelayar (<b>⋮</b>) dan pilih <b>“Install Konvoi Malam”</b> / <b>“Cast, save, and share → Install page as app”</b>.",
+        inapp: "Anda membuka halaman ini di dalam pelayar aplikasi (WhatsApp/FB/IG). Tekan butang di bawah untuk buka dalam Chrome, kemudian tekan <b>Skrin Utama</b> di sana."
+      },
+      legal: {
+        disclaimerTitle: "Penafian (Disclaimer)",
+        disclaimerHtml: "<p><b>Konvoi Malam</b> ialah permainan fiksyen untuk tujuan hiburan dan penceritaan budaya tempatan semata-mata.</p><p>Nama tempat, lebuh raya, dan cerita rakyat Sabah–Sarawak serta Lebuhraya Karak digunakan secara kreatif dan hormat. Ia bukan panduan keselamatan jalan raya, nasihat perjalanan, atau gambaran fakta sebenar mana-mana komuniti atau pengendali pengangkutan.</p><p><b>Keselamatan jalan raya:</b> Jangan sekali-kali bermain atau menggunakan telefon semasa memandu kenderaan sebenar.</p>",
+        privacyTitle: "Privasi & Data Anda",
+        privacyHtml: "<p><b>Segalanya kekal pada peranti anda.</b> Tiada akaun, tiada pendaftaran, dan tiada pelayan awan yang mengumpul data peribadi anda.</p><p>Kemajuan perjalanan dan Buku Catatan disimpan dalam storan tempatan pelayar anda (<code>localStorage</code>) sahaja dan tidak pernah dihantar kepada kami. Pendekatan ini selaras dengan semangat Akta Perlindungan Data Peribadi 2010 (PDPA) Malaysia.</p><p>Jika anda mengosongkan data pelayar atau menekan butang padam di bawah, kemajuan simpanan tempatan akan dipadamkan.</p>",
+        termsTitle: "Terma Penggunaan",
+        termsHtml: "<p>Anda boleh bermain <b>Konvoi Malam</b> secara percuma untuk kegunaan peribadi. Permainan ini disediakan “seadanya” (<em>as is</em>) tanpa sebarang jaminan.</p><p>Sumbangan melalui Akaun QR (DuitNow / Wise) adalah sukarela sepenuhnya dan permainan kekal percuma untuk semua pemain.</p>"
+      }
     },
     en: {
       audioOff: "Audio",
@@ -154,7 +183,36 @@ window.GAME_DATA = {
       emptyManifest: "No passengers on board yet.",
       useBtn: "Use",
       copiedToast: "Result copied! Ready to paste on WhatsApp / X.",
-      radioStatic: "Static hiss... tune slowly between 88.0 – 106.0 MHz for a clear broadcast."
+      radioStatic: "Static hiss... tune slowly between 88.0 – 106.0 MHz for a clear broadcast.",
+      a2hsBanner: "Add Konvoi Malam to your phone's home screen",
+      addHomeBtn: "Home Screen",
+      shareAppBtn: "Share",
+      footerCaveat: "Fiction & entertainment only. Never play while driving.",
+      disclaimerLink: "Disclaimer",
+      privacyLink: "Privacy & Data",
+      termsLink: "Terms",
+      installTitle: "Add to Your Home Screen",
+      closeBtn: "Close",
+      wipeDataBtn: "Delete All Saved Data",
+      wipedToast: "All local saved data has been deleted.",
+      linkCopiedToast: "Game link copied!",
+      installStrings: {
+        installed: "<b>Konvoi Malam</b> is already installed on this device.",
+        adding: "Chrome is installing <b>Konvoi Malam</b>. Give it a few seconds.",
+        find: "<b>No icon on your home screen?</b> Swipe up to open the list of all apps, find “Konvoi Malam”, press and hold it, then drag it to your home screen.",
+        and: "<b>Android:</b> in Chrome, tap the menu (<b>⋮</b>), choose <b>“Add to Home screen”</b>, then <b>“Install”</b> or <b>“Create shortcut”</b>.",
+        ios: "<b>iPhone or iPad:</b> open this page in Safari.<br>1. Tap <b>⋯</b> beside Safari’s address bar, then <b>“Share”</b> (or the square icon with an arrow pointing up).<br>2. Scroll down and tap <b>“Add to Home Screen”</b>. If you can’t see it, tap “View More” first.<br>3. Tap <b>“Add”</b> at the top right.<br>The Share button on this page only sends the link.",
+        desktop: "<b>Desktop (Chrome / Edge):</b> click the install icon (<b>⊕</b>) at the right end of the address bar, or open the browser menu (<b>⋮</b>) and choose <b>“Install Konvoi Malam”</b>.",
+        inapp: "You opened this inside an in-app browser. Tap the button below to open in Chrome, then tap <b>Home Screen</b> there."
+      },
+      legal: {
+        disclaimerTitle: "Disclaimer",
+        disclaimerHtml: "<p><b>Konvoi Malam</b> is a fictional game created purely for entertainment and celebration of Malaysian folklore.</p><p>Place names, highways, and regional stories from Sabah, Sarawak, and Old Karak are used affectionately in a fictional setting. This app is not driving, travel, or safety advice and does not represent any real transport operator.</p><p><b>Road safety:</b> Never play or look at your phone while driving a real vehicle.</p>",
+        privacyTitle: "Privacy & Your Data",
+        privacyHtml: "<p><b>Everything stays on this device.</b> No account, no sign-up, and no cloud server collecting your personal data.</p><p>Your expedition save and Field Codex live strictly in your browser’s local storage (<code>localStorage</code>) and are never sent to us—designed to respect Malaysia’s PDPA 2010.</p><p>Clearing browser storage or tapping Delete below permanently removes your local progress.</p>",
+        termsTitle: "Terms of Use",
+        termsHtml: "<p>You may play <b>Konvoi Malam</b> free of charge for personal use. It is provided “as is” without warranties of any kind.</p><p>Any support via the Account QR (DuitNow / Wise) is completely optional—the game remains free for everyone.</p>"
+      }
     }
   },
 

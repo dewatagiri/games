@@ -2,12 +2,15 @@
   const DATA = window.GAME_DATA;
   const SAVE_KEY = "konvoi_malam_save_v1";
   const CODEX_KEY = "konvoi_malam_codex_v1";
+  const A2HS_OFF_KEY = "konvoi_malam_a2hs_off";
+  const APP_URL = "https://dewatagiri.github.io/games/konvoi-malam/";
 
   let lang = "ms";
   let selectedRoute = "borneo";
   let selectedDiff = "intermediate";
   let state = null;
   let unlockedCodex = loadCodex();
+  let deferredInstallPrompt = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -667,6 +670,114 @@
     }
   }
 
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }
+
+  function updateA2hsBar() {
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(A2HS_OFF_KEY) === "1"; } catch {}
+    const bar = $("a2hsBar");
+    if (bar) bar.classList.toggle("hidden", isStandalone() || dismissed);
+  }
+
+  async function triggerInstallGuide() {
+    const s = DATA.i18n[lang].installStrings;
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    const isInApp = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok|Snapchat/i.test(ua);
+
+    $("btnOpenChrome").classList.add("hidden");
+
+    if (isStandalone()) {
+      $("installBody").innerHTML = `<p>${s.installed}</p><p>${s.find}</p>`;
+      openModal("modalInstall");
+      return;
+    }
+
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === "accepted") {
+          $("installBody").innerHTML = `<p>${s.adding}</p><p>${s.find}</p>`;
+          openModal("modalInstall");
+          return;
+        }
+      } catch {}
+    }
+
+    if (isAndroid && isInApp) {
+      const intentUrl = "intent://" + location.host + location.pathname + "#Intent;scheme=https;package=com.android.chrome;end";
+      $("btnOpenChrome").href = intentUrl;
+      $("btnOpenChrome").classList.remove("hidden");
+      $("installBody").innerHTML = `<p>${s.inapp}</p><p>${s.and}</p>`;
+    } else if (isIOS) {
+      $("installBody").innerHTML = `<p>${s.ios}</p>`;
+    } else if (isAndroid) {
+      $("installBody").innerHTML = `<p>${s.and}</p><p>${s.find}</p>`;
+    } else {
+      $("installBody").innerHTML = `<p>${s.desktop}</p><p>${s.ios}</p><p>${s.and}</p>`;
+    }
+    openModal("modalInstall");
+  }
+
+  async function shareAppLink() {
+    const shareData = {
+      title: "Konvoi Malam",
+      text: lang === "ms"
+        ? "Cuba Konvoi Malam — permainan strategi konvoi malam Sabah–Sarawak & Karak Lama 1977!"
+        : "Try Konvoi Malam — a tactical night-convoy mystery game across Sabah–Sarawak & Old Karak 1977!",
+      url: APP_URL
+    };
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch {}
+    }
+    try {
+      await navigator.clipboard.writeText(APP_URL);
+      showToast(t("linkCopiedToast"));
+    } catch {
+      showToast(APP_URL);
+    }
+  }
+
+  function openLegalModal(kind) {
+    const L = DATA.i18n[lang].legal;
+    const isPrivacy = kind === "privacy";
+    $("privacyActions").classList.toggle("hidden", !isPrivacy);
+    if (kind === "disclaimer") {
+      $("modalLegalTitle").textContent = L.disclaimerTitle;
+      $("legalBody").innerHTML = L.disclaimerHtml;
+    } else if (isPrivacy) {
+      $("modalLegalTitle").textContent = L.privacyTitle;
+      $("legalBody").innerHTML = L.privacyHtml;
+    } else {
+      $("modalLegalTitle").textContent = L.termsTitle;
+      $("legalBody").innerHTML = L.termsHtml;
+    }
+    openModal("modalLegal");
+  }
+
+  function wipeAllLocalData() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(CODEX_KEY);
+      localStorage.removeItem(A2HS_OFF_KEY);
+    } catch {}
+    state = null;
+    unlockedCodex = new Set();
+    checkResumeButton();
+    updateA2hsBar();
+    closeModal("modalLegal");
+    showScreen("screenTitle");
+    showToast(t("wipedToast"));
+  }
+
   function bindEvents() {
     // Route cards
     document.querySelectorAll("#routeGrid .route-card").forEach((card) => {
@@ -724,6 +835,45 @@
     $("btnFooterAccount").addEventListener("click", () => openModal("modalAccount"));
     $("btnSupportFromEnd").addEventListener("click", () => openModal("modalAccount"));
     $("btnHowTo").addEventListener("click", () => openModal("modalHow"));
+
+    $("btnA2hsTop").addEventListener("click", triggerInstallGuide);
+    $("btnInstallApp").addEventListener("click", triggerInstallGuide);
+    $("btnFooterInstall").addEventListener("click", triggerInstallGuide);
+    $("btnA2hsDismiss").addEventListener("click", () => {
+      try { localStorage.setItem(A2HS_OFF_KEY, "1"); } catch {}
+      updateA2hsBar();
+    });
+    $("btnShareApp").addEventListener("click", shareAppLink);
+
+    $("btnFooterDisclaimer").addEventListener("click", () => openLegalModal("disclaimer"));
+    $("btnFooterPrivacy").addEventListener("click", () => openLegalModal("privacy"));
+    $("btnFooterTerms").addEventListener("click", () => openLegalModal("terms"));
+    $("btnWipeData").addEventListener("click", wipeAllLocalData);
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      try { localStorage.setItem(A2HS_OFF_KEY, "1"); } catch {}
+      updateA2hsBar();
+    });
+
+    // Keyboard support for brand home button
+    $("btnHome").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        $("btnHome").click();
+      }
+    });
+
+    // Escape key closes open modals
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        ["modalAccount", "modalCodex", "modalHow", "modalInstall", "modalLegal"].forEach(closeModal);
+      }
+    });
 
     document.querySelectorAll("[data-close]").forEach((btn) => {
       btn.addEventListener("click", () => closeModal(btn.dataset.close));
@@ -812,4 +962,5 @@
   bindEvents();
   applyI18n();
   checkResumeButton();
+  updateA2hsBar();
 })();
