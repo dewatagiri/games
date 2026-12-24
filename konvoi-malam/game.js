@@ -1,0 +1,815 @@
+(function () {
+  const DATA = window.GAME_DATA;
+  const SAVE_KEY = "konvoi_malam_save_v1";
+  const CODEX_KEY = "konvoi_malam_codex_v1";
+
+  let lang = "ms";
+  let selectedRoute = "borneo";
+  let selectedDiff = "intermediate";
+  let state = null;
+  let unlockedCodex = loadCodex();
+
+  const $ = (id) => document.getElementById(id);
+
+  function t(key) {
+    return (DATA.i18n[lang] && DATA.i18n[lang][key]) || key;
+  }
+
+  function loc(obj) {
+    if (!obj) return "";
+    if (typeof obj === "string") return obj;
+    return obj[lang] || obj.ms || obj.en || "";
+  }
+
+  function loadCodex() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(CODEX_KEY) || "[]"));
+    } catch {
+      return new Set();
+    }
+  }
+
+  function unlockCodex(id) {
+    if (!id || unlockedCodex.has(id)) return;
+    unlockedCodex.add(id);
+    try {
+      localStorage.setItem(CODEX_KEY, JSON.stringify([...unlockedCodex]));
+    } catch {}
+  }
+
+  function saveState() {
+    if (!state) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch {}
+  }
+
+  function clearSave() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch {}
+  }
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => el.classList.add("hidden"), 2600);
+  }
+
+  function applyTheme(routeId) {
+    const route = DATA.routes[routeId];
+    document.documentElement.setAttribute("data-theme", route.theme);
+    $("brandSub").textContent = loc(route.brandSub);
+    $("ledText").textContent = loc(route.ledBanner);
+    window.SceneRenderer.setTheme(route.theme);
+    window.SoundEngine.setTheme(route.theme);
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = lang;
+    $("btnLang").textContent = lang === "ms" ? "BM" : "EN";
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (DATA.i18n[lang][key]) el.textContent = DATA.i18n[lang][key];
+    });
+    const audioSpan = $("btnAudio").querySelector("span");
+    if (audioSpan) {
+      audioSpan.textContent = window.SoundEngine.isEnabled() ? t("audioOn") : t("audioOff");
+    }
+    applyTheme(state ? state.routeId : selectedRoute);
+    renderHowModal();
+    if (state && !$("screenPlay").classList.contains("hidden")) {
+      renderPlayHUD();
+      renderCurrentPhase();
+    }
+  }
+
+  function showScreen(screenId) {
+    ["screenTitle", "screenPlay", "screenEnd"].forEach((id) => {
+      $(id).classList.toggle("hidden", id !== screenId);
+    });
+    $("telemetryStrip").classList.toggle("hidden", screenId !== "screenPlay");
+  }
+
+  function createNewRun(routeId, diffId) {
+    const diff = DATA.difficulties[diffId];
+    const route = DATA.routes[routeId];
+    const encounterOrder = route.encounters.map((e) => e.id);
+    const passengerOrder = route.passengers.map((p) => p.id);
+
+    state = {
+      routeId,
+      diffId,
+      legIndex: 0,
+      phase: "encounter", // encounter -> inspection -> pitstop -> next leg
+      fuel: diff.startFuel,
+      hull: diff.startHull,
+      sanity: diff.startSanity,
+      money: diff.startMoney,
+      score: 0,
+      pace: "steady",
+      lights: "low",
+      radioFreq: 894,
+      items: diffId === "beginner" ? { kopi: 1 } : {},
+      passengers: [],
+      anomaliesAvoided: 0,
+      anomaliesBoarded: 0,
+      encounterCursor: 0,
+      passengerCursor: 0,
+      encounterOrder,
+      passengerOrder,
+      outcomePending: null,
+      ended: false
+    };
+
+    applyTheme(routeId);
+    window.SceneRenderer.setPace(state.pace);
+    window.SceneRenderer.setLights(state.lights);
+    saveState();
+    showScreen("screenPlay");
+    renderPlayHUD();
+    renderCurrentPhase();
+  }
+
+  function clamp(v, min, max) {
+    return Math.max(min, Math.min(max, Math.round(v)));
+  }
+
+  function renderPlayHUD() {
+    const route = DATA.routes[state.routeId];
+    const diff = DATA.difficulties[state.diffId];
+    const stop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
+
+    $("valFuel").textContent = `${state.fuel}%`;
+    $("barFuel").style.width = `${state.fuel}%`;
+    $("valHull").textContent = `${state.hull}%`;
+    $("barHull").style.width = `${state.hull}%`;
+    $("valSanity").textContent = `${state.sanity}%`;
+    $("barSanity").style.width = `${state.sanity}%`;
+    $("valMoney").textContent = `RM ${state.money}`;
+    $("valDiffBadge").textContent = loc(diff.label);
+    $("valScore").textContent = `${Math.round(state.score * diff.scoreMult)} pts`;
+
+    $("teleLeg").textContent = `${Math.min(state.legIndex + 1, route.stops.length)} / ${route.stops.length}`;
+    $("teleDist").textContent = `${stop.km} / ${route.totalKm} km`;
+    $("teleWeather").textContent = loc(stop.weather);
+    $("teleRadio").textContent = `${(state.radioFreq / 10).toFixed(1)} MHz`;
+
+    // Stepper
+    $("routeStepper").innerHTML = route.stops
+      .map((s, idx) => {
+        const cls = idx < state.legIndex ? "done" : idx === state.legIndex ? "current" : "";
+        return `<div class="step-node ${cls}"><span>${idx < state.legIndex ? "✓" : idx + 1}</span><span>${s.name}</span></div>`;
+      })
+      .join("");
+
+    // Pace & lights active buttons
+    document.querySelectorAll("#paceGroup .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.pace === state.pace);
+    });
+    document.querySelectorAll("#lightGroup .seg-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.light === state.lights);
+    });
+
+    // Radio
+    $("radioSlider").value = state.radioFreq;
+    $("radioFreqBadge").textContent = `${(state.radioFreq / 10).toFixed(1)} MHz`;
+    updateRadioReadout(false);
+
+    // Inventory
+    const invEntries = Object.entries(state.items).filter(([, qty]) => qty > 0);
+    if (!invEntries.length) {
+      $("inventoryList").innerHTML = `<p class="empty-note">${t("emptySupplies")}</p>`;
+    } else {
+      $("inventoryList").innerHTML = invEntries
+        .map(([id, qty]) => {
+          const item = DATA.items[id];
+          const btn = item.passive
+            ? `<span class="choice-cost">✓</span>`
+            : `<button class="inv-use" data-use="${id}">${t("useBtn")}</button>`;
+          return `<div class="inv-item"><span>${item.icon} ${loc(item.name)} ×${qty}</span>${btn}</div>`;
+        })
+        .join("");
+    }
+
+    // Passenger manifest
+    $("manifestCount").textContent = `${state.passengers.length}/4`;
+    if (!state.passengers.length) {
+      $("manifestList").innerHTML = `<p class="empty-note">${t("emptyManifest")}</p>`;
+    } else {
+      $("manifestList").innerHTML = state.passengers
+        .map((p) => `<div class="man-item"><span>${p.name}</span><span class="choice-cost">${p.ticket}</span></div>`)
+        .join("");
+    }
+  }
+
+  function updateRadioReadout(withSound) {
+    if (!state) return;
+    const route = DATA.routes[state.routeId];
+    const diff = DATA.difficulties[state.diffId];
+    const stop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
+    const delta = Math.abs(state.radioFreq - stop.radioFreq);
+    const locked = delta <= diff.radioTolerance;
+
+    if (locked) {
+      $("radioReadout").textContent = loc(stop.radioMsg);
+      $("radioReadout").style.color = "var(--good)";
+    } else if (delta <= diff.radioTolerance + 14) {
+      $("radioReadout").textContent = lang === "ms"
+        ? "Isyarat hampir jelas... tala sedikit lagi!"
+        : "Signal almost clear... fine-tune slightly!";
+      $("radioReadout").style.color = "var(--warn)";
+    } else {
+      $("radioReadout").textContent = t("radioStatic");
+      $("radioReadout").style.color = "var(--muted)";
+    }
+    if (withSound) window.SoundEngine.radioTick(locked);
+  }
+
+  function renderCurrentPhase() {
+    const route = DATA.routes[state.routeId];
+    const diff = DATA.difficulties[state.diffId];
+    const fromStop = route.stops[state.legIndex];
+    const toStop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
+
+    $("eventLoc").textContent = `${fromStop.name} → ${toStop.name}`;
+    $("dossierBox").classList.add("hidden");
+    $("hintBanner").classList.add("hidden");
+    $("outcomeBox").classList.add("hidden");
+    $("choicesList").classList.remove("hidden");
+
+    if (state.phase === "encounter") {
+      const encId = state.encounterOrder[state.encounterCursor % state.encounterOrder.length];
+      const enc = route.encounters.find((e) => e.id === encId);
+      unlockCodex(enc.codexId);
+
+      $("eventTag").textContent = t(enc.tag);
+      $("eventTitle").textContent = loc(enc.title);
+      $("eventBody").textContent = loc(enc.body);
+
+      if (diff.showHints && enc.hint) {
+        $("hintBanner").textContent = loc(enc.hint);
+        $("hintBanner").classList.remove("hidden");
+      }
+
+      $("choicesList").innerHTML = enc.choices
+        .map((c, idx) => {
+          const missing = c.requiresItem && !(state.items[c.requiresItem] > 0);
+          return `
+            <button class="choice-btn" data-choice="${idx}" ${missing ? "disabled" : ""}>
+              <div class="choice-main">
+                <strong>${loc(c.label)}</strong>
+                <span>${loc(c.sub)}</span>
+              </div>
+              <span class="choice-cost">${c.costLabel || ""}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      $("choicesList").querySelectorAll(".choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => resolveEncounterChoice(enc, Number(btn.dataset.choice)));
+      });
+    } else if (state.phase === "inspection") {
+      const pId = state.passengerOrder[state.passengerCursor % state.passengerOrder.length];
+      const p = route.passengers.find((x) => x.id === pId);
+      unlockCodex(p.codexId);
+
+      $("eventTag").textContent = t("tagInspection");
+      $("eventTitle").textContent = lang === "ms"
+        ? `Penumpang Menahan di Bahu Jalan: ${p.name}`
+        : `Hitchhiker Flagging You Down: ${p.name}`;
+      $("eventBody").textContent = lang === "ms"
+        ? "Periksa tiket, jam tangan, dan barangan penumpang sebelum membuka pintu. Anda juga boleh tala radio untuk menyemak kod tiket sah."
+        : "Inspect ticket code, watch time, and luggage before unlocking the doors. Tune your field radio to verify valid ticket prefixes.";
+
+      $("dossierBox").classList.remove("hidden");
+      $("dossierBox").innerHTML = `
+        <div class="dossier-grid">
+          <div class="dossier-field"><span>${lang === "ms" ? "Nama" : "Name"}</span><strong>${p.name}</strong></div>
+          <div class="dossier-field"><span>${lang === "ms" ? "Kod Tiket" : "Ticket Code"}</span><strong>${p.ticket}</strong></div>
+          <div class="dossier-field"><span>${lang === "ms" ? "Asal → Destinasi" : "Origin → Dest"}</span><strong>${p.origin} → ${p.dest}</strong></div>
+          <div class="dossier-field"><span>${lang === "ms" ? "Jam Tangan" : "Wristwatch"}</span><strong>${p.watch}</strong></div>
+          <div class="dossier-field" style="grid-column: 1 / -1"><span>${lang === "ms" ? "Bagasi" : "Luggage"}</span><strong>${loc(p.luggage)}</strong></div>
+        </div>
+        <div class="dossier-quote">${loc(p.quote)}</div>
+      `;
+
+      if (diff.showHints && p.hint) {
+        $("hintBanner").textContent = loc(p.hint);
+        $("hintBanner").classList.remove("hidden");
+      }
+
+      $("choicesList").innerHTML = `
+        <button class="choice-btn" data-vet="board">
+          <div class="choice-main">
+            <strong>${lang === "ms" ? "Benarkan Naik & Kutip Tambang" : "Let Them Board & Collect Fare"}</strong>
+            <span>${lang === "ms" ? "Jika penumpang sah, anda terima tambang RM & bonus." : "If genuine, earn RM fare & morale bonus."}</span>
+          </div>
+          <span class="choice-cost">+RM ${p.fare}</span>
+        </button>
+        <button class="choice-btn" data-vet="refuse">
+          <div class="choice-main">
+            <strong>${lang === "ms" ? "Tolak & Kunci Pintu (Teruskan Jalan)" : "Decline & Keep Doors Locked"}</strong>
+            <span>${lang === "ms" ? "Pilihan selamat jika anda mengesyaki anomali." : "Safe call if you spot anomaly clues."}</span>
+          </div>
+          <span class="choice-cost">${lang === "ms" ? "Deduksi" : "Deduction"}</span>
+        </button>
+      `;
+
+      $("choicesList").querySelectorAll(".choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => resolvePassenger(p, btn.dataset.vet === "board"));
+      });
+    } else if (state.phase === "pitstop") {
+      renderPitStop(toStop);
+    }
+  }
+
+  function applyDeltas(deltas) {
+    const diff = DATA.difficulties[state.diffId];
+    const paceFuel = state.pace === "fast" ? -3 : state.pace === "slow" ? 1 : 0;
+    const applied = {};
+
+    let fuelDelta = (deltas.fuel || 0) + paceFuel;
+    if (fuelDelta < 0) fuelDelta = Math.round(fuelDelta * diff.fuelDrainMult);
+    if (fuelDelta) {
+      state.fuel = clamp(state.fuel + fuelDelta, 0, 100);
+      applied.fuel = fuelDelta;
+    }
+
+    let hullDelta = deltas.hull || 0;
+    if (hullDelta < 0) hullDelta = Math.round(hullDelta * diff.penaltyMult);
+    if (hullDelta) {
+      state.hull = clamp(state.hull + hullDelta, 0, 100);
+      applied.hull = hullDelta;
+    }
+
+    let sanityDelta = deltas.sanity || 0;
+    if (sanityDelta < 0) {
+      if (state.items.charm) sanityDelta = Math.round(sanityDelta * 0.65);
+      sanityDelta = Math.round(sanityDelta * diff.penaltyMult);
+    }
+    if (sanityDelta) {
+      state.sanity = clamp(state.sanity + sanityDelta, 0, 100);
+      applied.sanity = sanityDelta;
+    }
+
+    if (deltas.money) {
+      state.money = Math.max(0, state.money + deltas.money);
+      applied.money = deltas.money;
+    }
+    if (deltas.score) {
+      state.score += deltas.score;
+      applied.score = deltas.score;
+    }
+
+    return applied;
+  }
+
+  function showOutcome(text, applied) {
+    $("choicesList").classList.add("hidden");
+    $("outcomeBox").classList.remove("hidden");
+    $("outcomeText").textContent = text;
+
+    const pills = [];
+    const pushPill = (val, label) => {
+      if (!val) return;
+      const cls = val > 0 ? "delta-pos" : "delta-neg";
+      pills.push(`<span class="delta-pill ${cls}">${val > 0 ? "+" : ""}${val} ${label}</span>`);
+    };
+    pushPill(applied.fuel, "⛽");
+    pushPill(applied.hull, "🔧");
+    pushPill(applied.sanity, "🧭");
+    if (applied.money) {
+      const cls = applied.money > 0 ? "delta-pos" : "delta-neg";
+      pills.push(`<span class="delta-pill ${cls}">${applied.money > 0 ? "+" : "-"}RM ${Math.abs(applied.money)}</span>`);
+    }
+    if (applied.score) {
+      pills.push(`<span class="delta-pill delta-neu">+${applied.score} pts</span>`);
+    }
+    $("outcomeDeltas").innerHTML = pills.join("");
+
+    renderPlayHUD();
+    saveState();
+
+    if (state.fuel <= 0 || state.hull <= 0 || state.sanity <= 0) {
+      $("btnNextStep").textContent = lang === "ms" ? "Lihat Laporan Ekspedisi →" : "View Expedition Report →";
+    } else {
+      $("btnNextStep").textContent = t("continueJourney");
+    }
+  }
+
+  function resolveEncounterChoice(enc, idx) {
+    const choice = enc.choices[idx];
+    if (choice.consumeItem && state.items[choice.consumeItem] > 0) {
+      state.items[choice.consumeItem] -= 1;
+    }
+    const res = choice.resolve(state);
+    const applied = applyDeltas(res.deltas || {});
+    if ((applied.hull || 0) < -8 || (applied.sanity || 0) < -8) {
+      window.SoundEngine.warn();
+    } else {
+      window.SoundEngine.good();
+    }
+    state.encounterCursor += 1;
+    showOutcome(loc(res.text), applied);
+  }
+
+  function resolvePassenger(p, board) {
+    let text = "";
+    let deltas = {};
+    if (board) {
+      if (p.isAnomaly) {
+        state.anomaliesBoarded += 1;
+        text = loc(p.trapText);
+        deltas = { sanity: -22, hull: -8, fuel: -4, score: 20 };
+        window.SoundEngine.warn();
+      } else {
+        state.passengers.push({ name: p.name, ticket: p.ticket });
+        text = loc(p.goodText);
+        deltas = {
+          money: p.fare,
+          sanity: p.bonusSanity || 6,
+          hull: p.bonusHull || 0,
+          score: 160
+        };
+        window.SoundEngine.good();
+      }
+    } else {
+      if (p.isAnomaly) {
+        state.anomaliesAvoided += 1;
+        text = loc(p.avoidText);
+        deltas = { sanity: 10, score: 200 };
+        window.SoundEngine.good();
+      } else {
+        text = lang === "ms"
+          ? `Anda meninggalkan ${p.name} di bahu jalan. Selepas menyemak log, tiketnya sebenarnya sah—terlepas tambang RM${p.fare}.`
+          : `You left ${p.name} by the roadside. Checking the log, their ticket was genuine—missed RM${p.fare} fare.`;
+        deltas = { sanity: -4, score: 40 };
+        window.SoundEngine.click();
+      }
+    }
+    state.passengerCursor += 1;
+    const applied = applyDeltas(deltas);
+    showOutcome(text, applied);
+  }
+
+  function renderPitStop(stop) {
+    $("eventTag").textContent = t("tagPitstop");
+    $("eventTitle").textContent = lang === "ms"
+      ? `Hentian ${stop.name} · Tamu & Servis Malam`
+      : `${stop.name} Pit Stop · Night Market & Service`;
+    $("eventBody").textContent = lang === "ms"
+      ? "Isi minyak, baiki enjin, atau beli kelengkapan sebelum meneruskan segmen seterusnya."
+      : "Refuel, repair your rig, or pick up tactical gear before rolling onto the next leg.";
+
+    const actions = [
+      {
+        id: "refuel",
+        label: lang === "ms" ? "Isi Minyak (+35% ⛽)" : "Refuel Tank (+35% ⛽)",
+        sub: lang === "ms" ? "Diesel & petrol tempatan." : "Local highland fuel pump.",
+        cost: 45,
+        disabled: state.money < 45 || state.fuel >= 100,
+        run: () => { state.money -= 45; state.fuel = clamp(state.fuel + 35, 0, 100); }
+      },
+      {
+        id: "repair",
+        label: lang === "ms" ? "Servis Enjin & Tayar (+30% 🔧)" : "Engine & Tire Service (+30% 🔧)",
+        sub: lang === "ms" ? "Bengkel kecil tepi jalan." : "Roadside mechanic bay.",
+        cost: 55,
+        disabled: state.money < 55 || state.hull >= 100,
+        run: () => { state.money -= 55; state.hull = clamp(state.hull + 30, 0, 100); }
+      },
+      ...Object.values(DATA.items).map((item) => ({
+        id: "buy_" + item.id,
+        label: `${item.icon} ${loc(item.name)}`,
+        sub: loc(item.desc),
+        cost: item.price,
+        disabled: state.money < item.price || (item.passive && state.items[item.id] > 0),
+        run: () => {
+          state.money -= item.price;
+          state.items[item.id] = (state.items[item.id] || 0) + 1;
+        }
+      })),
+      {
+        id: "depart",
+        label: lang === "ms" ? "Bertolak ke Segmen Seterusnya →" : "Depart for Next Leg →",
+        sub: lang === "ms" ? "Teruskan konvoi malam." : "Continue the night convoy.",
+        cost: 0,
+        disabled: false,
+        run: () => advanceLeg()
+      }
+    ];
+
+    $("choicesList").innerHTML = actions
+      .map((a, idx) => `
+        <button class="choice-btn" data-shop="${idx}" ${a.disabled ? "disabled" : ""}>
+          <div class="choice-main">
+            <strong>${a.label}</strong>
+            <span>${a.sub}</span>
+          </div>
+          <span class="choice-cost">${a.cost ? `RM ${a.cost}` : "→"}</span>
+        </button>
+      `)
+      .join("");
+
+    $("choicesList").querySelectorAll(".choice-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const act = actions[Number(btn.dataset.shop)];
+        window.SoundEngine.click();
+        act.run();
+        if (act.id !== "depart") {
+          saveState();
+          renderPlayHUD();
+          renderPitStop(stop);
+        }
+      });
+    });
+  }
+
+  function advanceAfterOutcome() {
+    if (state.fuel <= 0 || state.hull <= 0 || state.sanity <= 0) {
+      finishRun(false);
+      return;
+    }
+
+    const route = DATA.routes[state.routeId];
+    if (state.phase === "encounter") {
+      // Alternate inspection on most legs
+      if (state.passengerCursor < route.passengers.length) {
+        state.phase = "inspection";
+      } else {
+        state.phase = "pitstop";
+      }
+    } else if (state.phase === "inspection") {
+      if (state.legIndex >= route.stops.length - 2) {
+        finishRun(true);
+        return;
+      }
+      state.phase = "pitstop";
+    }
+    saveState();
+    renderPlayHUD();
+    renderCurrentPhase();
+  }
+
+  function advanceLeg() {
+    const route = DATA.routes[state.routeId];
+    state.legIndex += 1;
+    if (state.legIndex >= route.stops.length - 1) {
+      finishRun(true);
+      return;
+    }
+    state.phase = "encounter";
+    saveState();
+    renderPlayHUD();
+    renderCurrentPhase();
+  }
+
+  function finishRun(victory) {
+    state.ended = true;
+    clearSave();
+    const route = DATA.routes[state.routeId];
+    const diff = DATA.difficulties[state.diffId];
+    const finalStop = route.stops[route.stops.length - 1].name;
+    const bonus = victory ? 300 + state.fuel * 2 + state.hull * 2 + state.sanity * 2 : 0;
+    const finalScore = Math.round((state.score + bonus) * diff.scoreMult);
+
+    let failReason = "";
+    if (!victory) {
+      if (state.fuel <= 0) failReason = lang === "ms" ? "Kehabisan minyak di tengah laluan berkabus." : "Ran out of fuel deep in the mist.";
+      else if (state.hull <= 0) failReason = lang === "ms" ? "Enjin rosak teruk dan konvoi tersadai." : "Severe engine failure forced the convoy to halt.";
+      else failReason = lang === "ms" ? "Ketenangan pemandu runtuh akibat gangguan misteri." : "Driver composure collapsed under mounting anomalies.";
+    }
+
+    $("endBadge").textContent = victory
+      ? (lang === "ms" ? "EKSPEDISI BERJAYA" : "EXPEDITION COMPLETE")
+      : (lang === "ms" ? "KONVOI TERSADAI" : "CONVOY STRANDED");
+
+    $("endTitle").textContent = victory
+      ? (lang === "ms" ? `Selamat Tiba di ${finalStop}` : `Safely Arrived at ${finalStop}`)
+      : (lang === "ms" ? "Ekspedisi Terhenti Sebelum Fajar" : "Journey Halted Before Dawn");
+
+    $("endDesc").textContent = victory
+      ? (lang === "ms"
+          ? `Fajar menyingsing di ${finalStop}. Anda mengharungi laluan malam dengan ${state.passengers.length} penumpang sah dan mengelak ${state.anomaliesAvoided} anomali.`
+          : `Dawn breaks over ${finalStop}. You cleared the night route with ${state.passengers.length} genuine passengers and spotted ${state.anomaliesAvoided} anomalies.`)
+      : failReason;
+
+    $("endMetrics").innerHTML = `
+      <div class="metric-box"><span>${lang === "ms" ? "Skor Akhir" : "Final Score"}</span><strong>${finalScore}</strong></div>
+      <div class="metric-box"><span>${lang === "ms" ? "Tahap" : "Difficulty"}</span><strong>${loc(diff.label)}</strong></div>
+      <div class="metric-box"><span>${lang === "ms" ? "Anomali Dielak" : "Anomalies Spotted"}</span><strong>${state.anomaliesAvoided}</strong></div>
+      <div class="metric-box"><span>${lang === "ms" ? "Baki Tunai" : "Cash Left"}</span><strong>RM ${state.money}</strong></div>
+    `;
+
+    const routeLabel = state.routeId === "borneo" ? "🏔️ Borneo Mist (Sabah–Sarawak)" : "🛣️ Karak Lama 1977";
+    const statusEmoji = victory ? "✅" : "⚠️";
+    const shareText = [
+      `KONVOI MALAM · ${routeLabel}`,
+      `${statusEmoji} ${victory ? finalStop : "Stranded"} | ${loc(diff.label)} | ${finalScore} pts`,
+      `⛽ ${state.fuel}% · 🔧 ${state.hull}% · 🧭 ${state.sanity}% · 🕵️ ${state.anomaliesAvoided} Anomali`,
+      `https://dewatagiri.github.io/games/konvoi-malam/`
+    ].join("\n");
+
+    $("sharePreview").textContent = shareText;
+    showScreen("screenEnd");
+  }
+
+  function renderCodexModal() {
+    $("codexStats").textContent = lang === "ms"
+      ? `${unlockedCodex.size} / ${DATA.codex.length} catatan laluan dibuka.`
+      : `${unlockedCodex.size} / ${DATA.codex.length} field codex entries unlocked.`;
+
+    $("codexGrid").innerHTML = DATA.codex
+      .map((c) => {
+        const open = unlockedCodex.has(c.id);
+        return `
+          <div class="codex-entry ${open ? "" : "locked"}">
+            <strong>${open ? loc(c.title) : "???"}</strong>
+            <p>${open ? loc(c.text) : (lang === "ms" ? "Temui semasa ekspedisi untuk membuka catatan ini." : "Discover during an expedition to unlock.")}</p>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderHowModal() {
+    $("howList").innerHTML = DATA.i18n[lang].howItems.map((line) => `<li>${line}</li>`).join("");
+  }
+
+  function openModal(id) {
+    if (id === "modalCodex") renderCodexModal();
+    if (id === "modalHow") renderHowModal();
+    $(id).classList.remove("hidden");
+  }
+
+  function closeModal(id) {
+    $(id).classList.add("hidden");
+  }
+
+  function initSupportQR() {
+    if (window.SUPPORT_QR) {
+      $("imgQrMy").src = window.SUPPORT_QR.QR_MY;
+      $("imgQrWise").src = window.SUPPORT_QR.QR_WISE;
+      $("linkWise").href = window.SUPPORT_QR.WISE_URL;
+    }
+  }
+
+  function bindEvents() {
+    // Route cards
+    document.querySelectorAll("#routeGrid .route-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        selectedRoute = card.dataset.route;
+        document.querySelectorAll("#routeGrid .route-card").forEach((c) => c.classList.toggle("active", c === card));
+        applyTheme(selectedRoute);
+        window.SoundEngine.click();
+      });
+    });
+
+    // Difficulty cards
+    document.querySelectorAll("#diffGrid .diff-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        selectedDiff = card.dataset.diff;
+        document.querySelectorAll("#diffGrid .diff-card").forEach((c) => c.classList.toggle("active", c === card));
+        window.SoundEngine.click();
+      });
+    });
+
+    $("btnStartRun").addEventListener("click", () => {
+      window.SoundEngine.click();
+      createNewRun(selectedRoute, selectedDiff);
+    });
+
+    $("btnContinueRun").addEventListener("click", () => {
+      const saved = loadSave();
+      if (!saved) return;
+      state = saved;
+      applyTheme(state.routeId);
+      window.SceneRenderer.setPace(state.pace);
+      window.SceneRenderer.setLights(state.lights);
+      showScreen("screenPlay");
+      renderPlayHUD();
+      renderCurrentPhase();
+    });
+
+    $("btnHome").addEventListener("click", () => {
+      showScreen("screenTitle");
+      checkResumeButton();
+    });
+
+    $("btnLang").addEventListener("click", () => {
+      lang = lang === "ms" ? "en" : "ms";
+      applyI18n();
+    });
+
+    $("btnAudio").addEventListener("click", () => {
+      const on = window.SoundEngine.toggle();
+      $("btnAudio").innerHTML = `${on ? "🔊" : "🔇"} <span>${on ? t("audioOn") : t("audioOff")}</span>`;
+    });
+
+    $("btnCodex").addEventListener("click", () => openModal("modalCodex"));
+    $("btnAccount").addEventListener("click", () => openModal("modalAccount"));
+    $("btnFooterAccount").addEventListener("click", () => openModal("modalAccount"));
+    $("btnSupportFromEnd").addEventListener("click", () => openModal("modalAccount"));
+    $("btnHowTo").addEventListener("click", () => openModal("modalHow"));
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll(".modal-backdrop").forEach((bg) => {
+      bg.addEventListener("click", (e) => {
+        if (e.target === bg) bg.classList.add("hidden");
+      });
+    });
+
+    // Pace & Lights
+    document.querySelectorAll("#paceGroup .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!state) return;
+        state.pace = btn.dataset.pace;
+        window.SceneRenderer.setPace(state.pace);
+        window.SoundEngine.setPace(state.pace);
+        renderPlayHUD();
+        saveState();
+      });
+    });
+
+    document.querySelectorAll("#lightGroup .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!state) return;
+        state.lights = btn.dataset.light;
+        window.SceneRenderer.setLights(state.lights);
+        window.SoundEngine.click();
+        renderPlayHUD();
+        saveState();
+      });
+    });
+
+    // Radio tuner
+    $("radioSlider").addEventListener("input", (e) => {
+      if (!state) return;
+      state.radioFreq = Number(e.target.value);
+      $("radioFreqBadge").textContent = `${(state.radioFreq / 10).toFixed(1)} MHz`;
+      $("teleRadio").textContent = `${(state.radioFreq / 10).toFixed(1)} MHz`;
+      updateRadioReadout(true);
+      saveState();
+    });
+
+    // Use inventory item
+    $("inventoryList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-use]");
+      if (!btn || !state) return;
+      const id = btn.dataset.use;
+      const item = DATA.items[id];
+      if (!item || !(state.items[id] > 0) || item.passive) return;
+      state.items[id] -= 1;
+      if (item.effect.fuel) state.fuel = clamp(state.fuel + item.effect.fuel, 0, 100);
+      if (item.effect.hull) state.hull = clamp(state.hull + item.effect.hull, 0, 100);
+      if (item.effect.sanity) state.sanity = clamp(state.sanity + item.effect.sanity, 0, 100);
+      window.SoundEngine.good();
+      renderPlayHUD();
+      saveState();
+    });
+
+    $("btnNextStep").addEventListener("click", () => {
+      window.SoundEngine.click();
+      advanceAfterOutcome();
+    });
+
+    $("btnPlayAgain").addEventListener("click", () => {
+      showScreen("screenTitle");
+      checkResumeButton();
+    });
+
+    $("btnCopyShare").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("sharePreview").textContent);
+        showToast(t("copiedToast"));
+      } catch {
+        showToast("Copy failed — select text manually.");
+      }
+    });
+  }
+
+  function checkResumeButton() {
+    const saved = loadSave();
+    $("btnContinueRun").classList.toggle("hidden", !saved || saved.ended);
+  }
+
+  initSupportQR();
+  bindEvents();
+  applyI18n();
+  checkResumeButton();
+})();

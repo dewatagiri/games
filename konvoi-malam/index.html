@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ms" data-theme="borneo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Konvoi Malam · Borneo &amp; Karak Tactical Night Expedition</title>
+  <meta name="description" content="Tactical night-convoy survival and mystery deduction game across Sabah–Sarawak Borneo Highlands and the 1977 Old Karak Highway." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Top Bar -->
+    <header class="topbar">
+      <div class="brand" id="btnHome" role="button" tabindex="0" aria-label="Home">
+        <span class="brand-mark" aria-hidden="true">◈</span>
+        <div class="brand-text">
+          <span class="brand-title">KONVOI MALAM</span>
+          <span class="brand-sub" id="brandSub">BORNEO NIGHT EXPEDITION</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="pill-btn" id="btnLang" title="Toggle Bahasa Melayu / English">BM</button>
+        <button class="pill-btn" id="btnAudio" title="Toggle Soundscape">🔇 <span data-i18n="audioOff">Bunyi</span></button>
+        <button class="pill-btn" id="btnCodex" title="Field Codex">📖 <span data-i18n="codex">Catatan</span></button>
+        <button class="pill-btn accent-pill" id="btnAccount" title="Account & Support QR">💳 <span data-i18n="account">Akaun / QR</span></button>
+      </div>
+    </header>
+
+    <!-- Live Atmospheric Canvas Stage -->
+    <section class="stage-wrap">
+      <canvas id="sceneCanvas" aria-label="Animated night highway and rainforest journey"></canvas>
+      <div class="stage-vignette"></div>
+      <div class="stage-pattern"></div>
+
+      <!-- LED Route Board Overlay -->
+      <div class="led-board" id="ledBoard">
+        <span class="led-dot"></span>
+        <span class="led-text" id="ledText">KOTA KINABALU → BA'KELALAN · 02:14 MYT · KABUS TEBAL</span>
+      </div>
+
+      <!-- Live Telemetry Strip (visible during run) -->
+      <div class="telemetry-strip hidden" id="telemetryStrip">
+        <div class="tele-item">
+          <span class="tele-label" data-i18n="leg">SEGMEN</span>
+          <span class="tele-val" id="teleLeg">1 / 6</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label" data-i18n="distance">JARAK</span>
+          <span class="tele-val" id="teleDist">0 / 280 km</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label" data-i18n="weather">CUACA</span>
+          <span class="tele-val" id="teleWeather">Kabus</span>
+        </div>
+        <div class="tele-item">
+          <span class="tele-label" data-i18n="freq">RADIO</span>
+          <span class="tele-val" id="teleRadio">89.4 MHz</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Interactive Deck -->
+    <main class="main-deck">
+      <!-- SCREEN 1: TITLE & SETUP -->
+      <section class="panel-screen" id="screenTitle">
+        <div class="hero-card">
+          <div class="hero-badge" id="heroBadge">EXPEDITION · DEDUCTION · SURVIVAL</div>
+          <h1 class="hero-title" data-i18n="heroTitle">Kabus turun di Banjaran Crocker. Tala radio, tapis penumpang, dan bawa konvoi pulang sebelum fajar.</h1>
+          <p class="hero-desc" data-i18n="heroDesc">
+            Permainan strategi konvoi malam &amp; deduksi misteri. Urus bahan api, dengar isyarat radio gelombang pendek, periksa penumpang, dan harungi laluan berkabus Sabah–Sarawak atau Lebuhraya Karak Lama 1977.
+          </p>
+
+          <!-- Route / Theme Selector -->
+          <div class="setup-group">
+            <label class="setup-label" data-i18n="chooseTheme">1. PILIH TEMA &amp; LALUAN</label>
+            <div class="route-grid" id="routeGrid">
+              <button class="route-card active" data-route="borneo">
+                <div class="route-top">
+                  <span class="route-icon">🏔️</span>
+                  <span class="route-tag" data-i18n="borneoTag">SABAH · SARAWAK</span>
+                </div>
+                <strong class="route-name">Borneo Mist: KK → Ba'kelalan</strong>
+                <p class="route-meta" data-i18n="borneoDesc">6 segmen tanah tinggi &amp; hutan hujan · Kundasang, Keningau, Lawas · Folklore Aki Nabalu &amp; Tamu malam.</p>
+              </button>
+
+              <button class="route-card" data-route="karak">
+                <div class="route-top">
+                  <span class="route-icon">🛣️</span>
+                  <span class="route-tag" data-i18n="karakTag">KARAK LAMA 1977</span>
+                </div>
+                <strong class="route-name">Karak Lama: Gombak → Bentong</strong>
+                <p class="route-meta" data-i18n="karakDesc">5 segmen lebuh raya klasik · Genting Sempah, Terowong Karak, R&amp;R lama · Kereta kuning &amp; isyarat kabus.</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Difficulty Selector -->
+          <div class="setup-group">
+            <label class="setup-label" data-i18n="chooseDiff">2. PILIH TAHAP KESUKARAN</label>
+            <div class="diff-grid" id="diffGrid">
+              <button class="diff-card" data-diff="beginner">
+                <span class="diff-pill diff-beg" data-i18n="diffBeg">PERMULAAN</span>
+                <strong data-i18n="diffBegTitle">Beginner</strong>
+                <p data-i18n="diffBegDesc">Minyak &amp; RM banyak, petunjuk anomali jelas, penalti ringan. Sesuai untuk cubaan pertama.</p>
+              </button>
+
+              <button class="diff-card active" data-diff="intermediate">
+                <span class="diff-pill diff-int" data-i18n="diffInt">SEDERHANA</span>
+                <strong data-i18n="diffIntTitle">Intermediate</strong>
+                <p data-i18n="diffIntDesc">Ekonomi seimbang, petunjuk penumpang halus, ribut tropika &amp; kabus dinamik. Skor ×1.2.</p>
+              </button>
+
+              <button class="diff-card" data-diff="advanced">
+                <span class="diff-pill diff-adv" data-i18n="diffAdv">MAHIR</span>
+                <strong data-i18n="diffAdvTitle">Advanced</strong>
+                <p data-i18n="diffAdvDesc">Bekalan terhad, anomali berlapis, radio kerap terganggu, risiko tinggi. Skor ×1.5.</p>
+              </button>
+            </div>
+          </div>
+
+          <div class="cta-row">
+            <button class="btn-primary" id="btnStartRun">
+              <span data-i18n="startExpedition">Mula Ekspedisi</span> →
+            </button>
+            <button class="btn-secondary hidden" id="btnContinueRun" data-i18n="continueRun">Sambung Perjalanan</button>
+            <button class="btn-ghost" id="btnHowTo" data-i18n="howToPlay">Cara Main</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: ACTIVE EXPEDITION HUD -->
+      <section class="panel-screen hidden" id="screenPlay">
+        <!-- Resource Bars -->
+        <div class="hud-stats">
+          <div class="stat-card">
+            <div class="stat-head">
+              <span>⛽ <span data-i18n="fuel">Minyak</span></span>
+              <strong id="valFuel">100%</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-fuel" id="barFuel"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head">
+              <span>🔧 <span data-i18n="integrity">Enjin</span></span>
+              <strong id="valHull">100%</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-hull" id="barHull"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head">
+              <span>🧭 <span data-i18n="composure">Tenang</span></span>
+              <strong id="valSanity">100%</strong>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-sanity" id="barSanity"></div></div>
+          </div>
+          <div class="stat-card stat-money">
+            <div class="stat-head">
+              <span>💵 <span data-i18n="cash">Tunai</span></span>
+              <strong id="valMoney">RM 240</strong>
+            </div>
+            <div class="stat-sub">
+              <span id="valDiffBadge">SEDERHANA</span> · <span id="valScore">0 pts</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Route Progress Stepper -->
+        <div class="route-stepper" id="routeStepper"></div>
+
+        <!-- Split Workspace: Event Card + Tactical Controls -->
+        <div class="play-grid">
+          <!-- Main Narrative / Deduction / Pit Stop Card -->
+          <div class="event-card" id="eventCard">
+            <div class="event-meta">
+              <span class="event-tag" id="eventTag">PERJALANAN</span>
+              <span class="event-loc" id="eventLoc">Kota Kinabalu → Kundasang</span>
+            </div>
+            <h2 class="event-title" id="eventTitle">Memulakan Enjin...</h2>
+            <p class="event-body" id="eventBody"></p>
+
+            <!-- Passenger Inspection Dossier (shown for deduction events) -->
+            <div class="dossier hidden" id="dossierBox"></div>
+
+            <!-- Hint Banner (Beginner / Gear bonus) -->
+            <div class="hint-banner hidden" id="hintBanner"></div>
+
+            <!-- Action Choices -->
+            <div class="choices-list" id="choicesList"></div>
+
+            <!-- Outcome Feedback -->
+            <div class="outcome-box hidden" id="outcomeBox">
+              <p id="outcomeText"></p>
+              <div class="delta-pills" id="outcomeDeltas"></div>
+              <button class="btn-primary" id="btnNextStep" data-i18n="continueJourney">Teruskan Laluan →</button>
+            </div>
+          </div>
+
+          <!-- Right Sidebar: Tactical Rig, Radio & Manifest -->
+          <aside class="side-panel">
+            <!-- Pace & Lights Control -->
+            <div class="side-box">
+              <h3 class="side-title" data-i18n="rigControls">KAWALAN KENDERAAN</h3>
+              <div class="control-row">
+                <span class="ctrl-label" data-i18n="pace">Kelajuan</span>
+                <div class="seg-group" id="paceGroup">
+                  <button class="seg-btn" data-pace="slow" data-i18n="paceSlow">Perlahan</button>
+                  <button class="seg-btn active" data-pace="steady" data-i18n="paceSteady">Stabil</button>
+                  <button class="seg-btn" data-pace="fast" data-i18n="paceFast">Laju</button>
+                </div>
+              </div>
+              <div class="control-row">
+                <span class="ctrl-label" data-i18n="headlights">Lampu</span>
+                <div class="seg-group" id="lightGroup">
+                  <button class="seg-btn active" data-light="low" data-i18n="lightLow">Rendah</button>
+                  <button class="seg-btn" data-light="fog" data-i18n="lightFog">Kabus</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Shortwave Radio Tuner -->
+            <div class="side-box">
+              <div class="side-title-row">
+                <h3 class="side-title" data-i18n="radioTitle">RADIO GELOMBANG PENDEK</h3>
+                <span class="radio-freq-badge" id="radioFreqBadge">89.4</span>
+              </div>
+              <input type="range" id="radioSlider" min="880" max="1060" step="2" value="894" class="radio-slider" aria-label="Radio frequency tuner" />
+              <p class="radio-readout" id="radioReadout">Tala radio untuk mengesan amaran kabus atau isyarat tempatan...</p>
+            </div>
+
+            <!-- Inventory / Supplies -->
+            <div class="side-box">
+              <h3 class="side-title" data-i18n="suppliesTitle">BEKALAN &amp; KELENGKAPAN</h3>
+              <div class="inventory-list" id="inventoryList"></div>
+            </div>
+
+            <!-- Passenger Manifest -->
+            <div class="side-box">
+              <div class="side-title-row">
+                <h3 class="side-title" data-i18n="manifestTitle">SENARAI PENUMPANG</h3>
+                <span class="manifest-count" id="manifestCount">0/4</span>
+              </div>
+              <div class="manifest-list" id="manifestList"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: END OF EXPEDITION SUMMARY -->
+      <section class="panel-screen hidden" id="screenEnd">
+        <div class="end-card">
+          <div class="end-badge" id="endBadge">EKSPEDISI SELESAI</div>
+          <h2 class="end-title" id="endTitle">Tiba di Ba'kelalan</h2>
+          <p class="end-desc" id="endDesc"></p>
+
+          <div class="end-metrics" id="endMetrics"></div>
+
+          <div class="share-preview" id="sharePreview"></div>
+
+          <div class="cta-row">
+            <button class="btn-primary" id="btnCopyShare">📋 <span data-i18n="copyResult">Salin Keputusan (WhatsApp / X)</span></button>
+            <button class="btn-secondary" id="btnPlayAgain" data-i18n="playAgain">Main Semula</button>
+            <button class="btn-ghost" id="btnSupportFromEnd">💳 <span data-i18n="supportCreator">Sokong Pembangun (QR)</span></button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Konvoi Malam · <span data-i18n="footerNote">Permainan web percuma · Simpanan automatik pada pelayar anda</span></span>
+      <button class="link-btn" id="btnFooterAccount" data-i18n="footerSupport">Sokong / Akaun QR</button>
+    </footer>
+  </div>
+
+  <!-- MODAL: ACCOUNT / SUPPORT QR (from user's almanac) -->
+  <div class="modal-backdrop hidden" id="modalAccount" role="dialog" aria-modal="true" aria-labelledby="modalAccountTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalAccountTitle" data-i18n="supportTitle">Sokong Aplikasi Percuma Ini</h2>
+        <button class="icon-close" data-close="modalAccount" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-intro" data-i18n="supportIntro">
+        Permainan ini percuma untuk semua. Jika anda menikmati ekspedisi ini, sumbangan kecil ke akaun QR amat dihargai.
+      </p>
+      <div class="qr-grid">
+        <figure class="qr-figure">
+          <img id="imgQrMy" alt="Malaysia National QR" />
+          <figcaption><strong data-i18n="qrMyLabel">Malaysia (DuitNow QR):</strong> <span data-i18n="qrMyDesc">Imbas dengan mana-mana aplikasi bank atau e-dompet</span></figcaption>
+        </figure>
+        <figure class="qr-figure">
+          <img id="imgQrWise" alt="Wise QR" />
+          <figcaption><strong data-i18n="qrWiseLabel">Antarabangsa (Wise):</strong> <span data-i18n="qrWiseDesc">Imbas atau tekan butang di bawah untuk memberi melalui Wise</span></figcaption>
+        </figure>
+      </div>
+      <a class="btn-primary btn-block" id="linkWise" href="https://wise.com/pay/me/mohamedm3529" target="_blank" rel="noopener noreferrer" data-i18n="giveViaWise">
+        Sumbang melalui Wise ↗
+      </a>
+      <p class="modal-footnote" data-i18n="supportFootnote">
+        Pilihan sepenuhnya. Aplikasi kekal percuma. Aplikasi bank anda akan memaparkan nama penerima semasa mengimbas.
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL: FIELD CODEX -->
+  <div class="modal-backdrop hidden" id="modalCodex" role="dialog" aria-modal="true" aria-labelledby="modalCodexTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2 id="modalCodexTitle" data-i18n="codexTitle">Buku Catatan Laluan</h2>
+        <button class="icon-close" data-close="modalCodex" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-intro" id="codexStats"></p>
+      <div class="codex-grid" id="codexGrid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: HOW TO PLAY -->
+  <div class="modal-backdrop hidden" id="modalHow" role="dialog" aria-modal="true" aria-labelledby="modalHowTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="modalHowTitle" data-i18n="howTitle">Cara Bermain Konvoi Malam</h2>
+        <button class="icon-close" data-close="modalHow" aria-label="Close">✕</button>
+      </div>
+      <ul class="how-list" id="howList"></ul>
+      <button class="btn-primary btn-block" data-close="modalHow" data-i18n="gotIt">Faham, Jom Mula</button>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="qr-data.js"></script>
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="canvas.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
