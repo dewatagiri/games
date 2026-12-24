@@ -1350,37 +1350,71 @@ html[data-theme="karak"] .car-dashboard {
 
 .switch-bank {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: 0.38rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
 }
 
 .car-sw {
-  background: rgba(0, 0, 0, 0.34);
-  border: 1px solid var(--line);
-  border-radius: 0.6rem;
-  padding: 0.44rem 0.4rem;
-  color: var(--muted);
+  position: relative;
+  background: rgba(12, 16, 16, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.78rem;
+  padding: 0.58rem 0.35rem 0.48rem;
+  color: var(--text);
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.28rem;
-  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+  gap: 0.22rem;
+  transition: transform 0.1s ease, border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
 .car-sw:hover {
   border-color: var(--accent);
-  color: var(--text);
+}
+
+.car-sw:active {
+  transform: scale(0.96);
+}
+
+.sw-kbd {
+  position: absolute;
+  top: 0.28rem;
+  right: 0.32rem;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0.14rem 0.28rem;
+  border-radius: 0.3rem;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--muted);
+}
+
+.sw-ico {
+  font-size: 1.08rem;
+  line-height: 1;
+}
+
+.sw-lbl {
+  font-size: 0.72rem;
+  line-height: 1.1;
 }
 
 .car-sw.active {
-  background: rgba(229, 169, 76, 0.2);
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 12px rgba(229, 169, 76, 0.2);
+  background: linear-gradient(180deg, #ffb84d, #e59b32);
+  border-color: #ffd080;
+  color: #161005;
+  box-shadow: 0 4px 16px rgba(245, 170, 56, 0.34);
+}
+
+.car-sw.active .sw-kbd {
+  background: rgba(22, 16, 5, 0.18);
+  color: #161005;
 }
 
 /* Driver Instrument Cluster */

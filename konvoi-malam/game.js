@@ -212,6 +212,7 @@
     $("swMirror").classList.toggle("active", drive.mirror);
     $("swHazard").classList.toggle("active", drive.hazard);
     $("swAuto").classList.toggle("active", drive.autoCruise);
+    if ($("swRadio")) $("swRadio").classList.toggle("active", window.SoundEngine.isRadioOn());
     window.SceneRenderer.setPassengers(state.passengers.length);
 
     // FM Radio UI
@@ -1020,6 +1021,12 @@
       window.SoundEngine.click();
       renderPlayHUD();
     });
+    $("swRadio").addEventListener("click", () => {
+      if (!state) return;
+      window.SoundEngine.setRadioStation(state.stationId || "era", false);
+      window.SoundEngine.toggleRadio();
+      renderPlayHUD();
+    });
 
     // Holdable Pedals & Steering Buttons (Touch + Mouse)
     function bindHold(el, prop) {
@@ -1053,7 +1060,7 @@
     wheelWrap.addEventListener("pointerup", endDrag);
     wheelWrap.addEventListener("pointercancel", endDrag);
 
-    // Keyboard WASD + Arrows + H (Horn)
+    // Keyboard WASD + Arrows + Car Switch Hotkeys (U/Z/F/L/R/H/V/X)
     window.addEventListener("keydown", (e) => {
       if ($("screenPlay").classList.contains("hidden")) return;
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
@@ -1062,7 +1069,14 @@
       if (k === "s" || e.key === "ArrowDown") { drive.brake = true; $("btnPedalBrake").classList.add("pressed"); }
       if (k === "a" || e.key === "ArrowLeft") { drive.left = true; $("btnSteerLeft").classList.add("pressed"); }
       if (k === "d" || e.key === "ArrowRight") { drive.right = true; $("btnSteerRight").classList.add("pressed"); }
+      if (k === "u") $("swAuto").click();
+      if (k === "z") $("swMirror").click();
+      if (k === "f") $("swLights").click();
+      if (k === "l") $("swCabin").click();
+      if (k === "r") $("swRadio").click();
       if (k === "h") window.SoundEngine.horn();
+      if (k === "v") $("swWipers").click();
+      if (k === "x") $("swHazard").click();
     });
     window.addEventListener("keyup", (e) => {
       const k = e.key.toLowerCase();
