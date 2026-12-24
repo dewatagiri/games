@@ -1293,56 +1293,70 @@
       openPassengerInspector();
     });
 
-    // Holdable Pedals & Steering Buttons (with Long-Press Speed Hold + Double-Tap Takeover on Minyak!)
+    // Holdable Pedals & Steering Buttons
+    // Minyak rule: hold >= 1.2s & release -> speed stays locked until you come back (tap Minyak / W or Brake)!
+    function onGasPress() {
+      const now = performance.now();
+      drive.wasLockedOnDown = drive.cruiseSpeed !== null;
+      drive.gasDownAt = now;
+      drive.gas = true;
+      $("btnPedalGas").classList.add("pressed");
+    }
+
+    function onGasRelease() {
+      if (!drive.gas) return;
+      const heldMs = performance.now() - drive.gasDownAt;
+      drive.gas = false;
+      $("btnPedalGas").classList.remove("pressed");
+
+      if (heldMs >= 1200 && drive.speed >= 10) {
+        // Long press (>= 1.2s): lock speed at current km/j!
+        drive.cruiseSpeed = Math.round(drive.speed);
+        $("btnPedalGas").classList.add("locked");
+        showToast(lang === "ms"
+          ? `🔒 Kelajuan kekal pada ${drive.cruiseSpeed} km/j (Tekan Minyak semula atau Brek untuk perlahan)`
+          : `🔒 Speed locked at ${drive.cruiseSpeed} km/h (Tap Gas again or Brake to slow down)`);
+      } else if (drive.wasLockedOnDown) {
+        // Came back & tapped Minyak while locked -> release lock so vehicle slows down!
+        drive.cruiseSpeed = null;
+        drive.autoCruise = false;
+        $("btnPedalGas").classList.remove("locked");
+        $("swAuto").classList.remove("active");
+        showToast(lang === "ms"
+          ? "🦶 Kawalan manual diambil alih — kelajuan menurun."
+          : "🦶 Manual takeover — vehicle slowing down.");
+      }
+      drive.wasLockedOnDown = false;
+    }
+
     function bindHold(el, prop) {
       const down = (e) => {
         e.preventDefault();
         if (prop === "gas") {
-          const now = performance.now();
-          // Double-tap Minyak (< 360ms) cancels speed hold / auto so driver takes over & slows down
-          if (now - drive.lastGasTapAt < 360 && (drive.cruiseSpeed !== null || drive.autoCruise)) {
+          onGasPress();
+        } else {
+          if (prop === "brake" && drive.cruiseSpeed !== null) {
             drive.cruiseSpeed = null;
-            drive.autoCruise = false;
-            drive.gas = false;
-            drive.lastGasTapAt = 0;
-            el.classList.remove("locked", "pressed");
-            $("swAuto").classList.remove("active");
-            showToast(lang === "ms"
-              ? "🦶 Kawalan manual diambil alih — kelajuan menurun."
-              : "🦶 Manual takeover — vehicle slowing down.");
-            return;
+            $("btnPedalGas").classList.remove("locked");
           }
-          drive.lastGasTapAt = now;
-          drive.gasDownAt = now;
+          drive[prop] = true;
+          el.classList.add("pressed");
         }
-        if (prop === "brake" && drive.cruiseSpeed !== null) {
-          drive.cruiseSpeed = null;
-          $("btnPedalGas").classList.remove("locked");
-        }
-        drive[prop] = true;
-        el.classList.add("pressed");
         if (el.setPointerCapture && e.pointerId != null) {
           try { el.setPointerCapture(e.pointerId); } catch {}
         }
       };
       const up = () => {
-        if (prop === "gas" && drive.gas) {
-          const heldMs = performance.now() - drive.gasDownAt;
-          if (heldMs >= 420 && drive.speed >= 12) {
-            drive.cruiseSpeed = Math.round(drive.speed);
-            el.classList.add("locked");
-            showToast(lang === "ms"
-              ? `🔒 Kelajuan dikunci pada ${drive.cruiseSpeed} km/j (Tekan 2× Minyak atau Brek untuk perlahan)`
-              : `🔒 Speed held at ${drive.cruiseSpeed} km/h (Double-tap Gas or Brake to slow down)`);
-          }
+        if (prop === "gas") {
+          onGasRelease();
+        } else {
+          drive[prop] = false;
+          el.classList.remove("pressed");
         }
-        drive[prop] = false;
-        el.classList.remove("pressed");
       };
       el.addEventListener("pointerdown", down);
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
-      el.addEventListener("lostpointercapture", up);
     }
     bindHold($("btnPedalGas"), "gas");
     bindHold($("btnPedalBrake"), "brake");
@@ -1367,13 +1381,18 @@
     wheelWrap.addEventListener("pointerup", endDrag);
     wheelWrap.addEventListener("pointercancel", endDrag);
 
-    // Keyboard WASD + Arrows + Car Switch Hotkeys (U/Z/F/L/R/H/V/X)
+    // Keyboard WASD + Arrows + Car Switch Hotkeys (U/Z/F/L/R/H/V/X/P)
     window.addEventListener("keydown", (e) => {
       if ($("screenPlay").classList.contains("hidden")) return;
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
       const k = e.key.toLowerCase();
-      if (k === "w" || e.key === "ArrowUp") { drive.gas = true; $("btnPedalGas").classList.add("pressed"); }
-      if (k === "s" || e.key === "ArrowDown") { drive.brake = true; $("btnPedalBrake").classList.add("pressed"); }
+      if ((k === "w" || e.key === "ArrowUp") && !e.repeat) { onGasPress(); }
+      if (k === "s" || e.key === "ArrowDown") {
+        drive.cruiseSpeed = null;
+        $("btnPedalGas").classList.remove("locked");
+        drive.brake = true;
+        $("btnPedalBrake").classList.add("pressed");
+      }
       if (k === "a" || e.key === "ArrowLeft") { drive.left = true; $("btnSteerLeft").classList.add("pressed"); }
       if (k === "d" || e.key === "ArrowRight") { drive.right = true; $("btnSteerRight").classList.add("pressed"); }
       if (k === "u") $("swAuto").click();
@@ -1388,7 +1407,7 @@
     });
     window.addEventListener("keyup", (e) => {
       const k = e.key.toLowerCase();
-      if (k === "w" || e.key === "ArrowUp") { drive.gas = false; $("btnPedalGas").classList.remove("pressed"); }
+      if (k === "w" || e.key === "ArrowUp") { onGasRelease(); }
       if (k === "s" || e.key === "ArrowDown") { drive.brake = false; $("btnPedalBrake").classList.remove("pressed"); }
       if (k === "a" || e.key === "ArrowLeft") { drive.left = false; $("btnSteerLeft").classList.remove("pressed"); }
       if (k === "d" || e.key === "ArrowRight") { drive.right = false; $("btnSteerRight").classList.remove("pressed"); }
