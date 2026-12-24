@@ -1499,26 +1499,30 @@ html[data-theme="karak"] .car-dashboard {
   color: var(--muted);
 }
 
-/* Steering Wheel + Normal Car Pedals */
+/* Steering Wheel + Normal Car Pedals (Pedals directly underneath the steering wheel!) */
 .wheel-and-pedals {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem;
-  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  padding: 0.85rem 0.75rem 0.9rem;
 }
 
 .wheel-zone {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  flex: 1;
+  gap: 0.75rem;
   justify-content: center;
+  width: 100%;
 }
 
 .wheel-wrap {
-  width: 132px;
-  height: 132px;
+  width: 152px;
+  height: 152px;
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -1545,7 +1549,7 @@ html[data-theme="karak"] .car-dashboard {
   font-family: "JetBrains Mono", monospace;
   font-size: 0.82rem;
   font-weight: 700;
-  padding: 0.65rem 0.75rem;
+  padding: 0.65rem 0.85rem;
   cursor: pointer;
   user-select: none;
   touch-action: manipulation;
@@ -1560,11 +1564,15 @@ html[data-theme="karak"] .car-dashboard {
 .pedal-zone {
   display: flex;
   align-items: flex-end;
-  gap: 0.55rem;
+  justify-content: center;
+  gap: 0.85rem;
+  padding-top: 0.55rem;
+  width: 100%;
+  border-top: 1px dashed var(--line);
 }
 
 .pedal-btn {
-  width: 72px;
+  width: 88px;
   border-radius: 0.75rem;
   border: 1.5px solid var(--line-strong);
   color: var(--text);
@@ -1581,14 +1589,14 @@ html[data-theme="karak"] .car-dashboard {
 }
 
 .pedal-brake {
-  height: 78px;
-  background: linear-gradient(180deg, rgba(240, 106, 106, 0.22), rgba(120, 28, 28, 0.45));
-  border-color: rgba(240, 106, 106, 0.55);
+  height: 64px;
+  background: linear-gradient(180deg, rgba(240, 106, 106, 0.24), rgba(120, 28, 28, 0.48));
+  border-color: rgba(240, 106, 106, 0.6);
 }
 
 .pedal-gas {
-  height: 98px;
-  background: linear-gradient(180deg, rgba(229, 169, 76, 0.28), rgba(145, 92, 18, 0.52));
+  height: 78px;
+  background: linear-gradient(180deg, rgba(229, 169, 76, 0.3), rgba(145, 92, 18, 0.55));
   border-color: var(--accent);
 }
 
