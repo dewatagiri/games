@@ -234,15 +234,109 @@
         .join("");
     }
 
-    // Passenger manifest
+    // Passenger manifest (shows destination stop so you see who disembarks where!)
     $("manifestCount").textContent = `${state.passengers.length}/4`;
     if (!state.passengers.length) {
       $("manifestList").innerHTML = `<p class="empty-note">${t("emptyManifest")}</p>`;
     } else {
       $("manifestList").innerHTML = state.passengers
-        .map((p) => `<div class="man-item"><span>${p.name}</span><span class="choice-cost">${p.ticket}</span></div>`)
+        .map((p) => `<div class="man-item"><span>${p.name} <small style="color:var(--muted)">→ ${p.dest || ""}</small></span><span class="choice-cost">${p.ticket}</span></div>`)
         .join("");
     }
+  }
+
+  function generateRandomPassenger(routeId, legIndex) {
+    const route = DATA.routes[routeId];
+    const pool = DATA.randomPassengerPool[routeId];
+    const remainingStops = route.stops.slice(Math.min(legIndex + 1, route.stops.length - 1));
+    const currentStopName = route.stops[Math.min(legIndex, route.stops.length - 1)].name;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+    const anomalyChance = state.diffId === "advanced" ? 0.45 : state.diffId === "beginner" ? 0.32 : 0.38;
+    const isAnomaly = Math.random() < anomalyChance;
+
+    if (isAnomaly) {
+      const dest = pick(pool.anomalyOrigins);
+      return {
+        id: "rnd_a_" + Date.now(),
+        codexId: routeId === "borneo" ? "kampung_hilang" : "tiket_1977",
+        isAnomaly: true,
+        name: pick(pool.anomalyNames),
+        origin: currentStopName,
+        dest,
+        ticket: Math.random() < 0.5 ? "XX-000 (Basah)" : "77-OLD",
+        watch: "02:14 MYT (Terhenti)",
+        luggage: pick(pool.anomalyLuggage),
+        quote: pick(pool.anomalyQuotes),
+        hint: {
+          ms: `Petunjuk Beginner: AMARAN ANOMALI! Kod tiket bukan '${pool.prefix}', jam terhenti 02:14.`,
+          en: `Beginner Hint: ANOMALY ALERT! Ticket lacks '${pool.prefix}' prefix and watch is frozen at 02:14.`
+        },
+        fare: 85 + Math.floor(Math.random() * 25),
+        trapText: {
+          ms: "Sebaik pintu ditutup, cermin belakang berkabus beku dan radio mendesir kuat! Penumpang itu lesap tanpa jejak di selekoh hadapan.",
+          en: "Once the doors lock, the rearview mirror frosts over and static spikes! The passenger vanishes without a trace at the next bend."
+        },
+        avoidText: {
+          ms: "Anda mengunci pintu dan terus memandu. Di cermin sisi, bayangnya melarut ke dalam kabus. Deduksi tepat!",
+          en: "You keep the doors locked and roll on. In your mirror, their figure dissolves into the mist. Sharp deduction!"
+        }
+      };
+    }
+
+    const destStop = pick(remainingStops);
+    const num = 100 + Math.floor(Math.random() * 890);
+    const hr = String(2 + Math.floor(legIndex / 2)).padStart(2, "0");
+    const mn = String(18 + Math.floor(Math.random() * 39)).padStart(2, "0");
+    const fare = 45 + Math.floor(Math.random() * 40);
+    const name = pick(pool.names);
+
+    return {
+      id: "rnd_g_" + Date.now(),
+      codexId: routeId === "borneo" ? "tamu_pedagang" : "pemandu_lori",
+      isAnomaly: false,
+      name,
+      origin: currentStopName,
+      dest: destStop.name,
+      ticket: `${pool.prefix}${num}`,
+      watch: `${hr}:${mn} MYT`,
+      luggage: pick(pool.luggage),
+      quote: pick(pool.quotes),
+      hint: {
+        ms: `Petunjuk Beginner: Kod tiket '${pool.prefix}${num}' sah, jam bergerak normal, destinasi ${destStop.name} dalam laluan.`,
+        en: `Beginner Hint: Ticket '${pool.prefix}${num}' is valid, watch runs normally, destination ${destStop.name} is on route.`
+      },
+      fare,
+      goodText: {
+        ms: `${name} naik dengan sopan menuju ${destStop.name} dan membayar tambang RM${fare}.`,
+        en: `${name} boards politely heading to ${destStop.name} and pays RM${fare} fare.`
+      }
+    };
+  }
+
+  function processDisembarking(stopName) {
+    if (!state || !state.passengers.length) return "";
+    const leaving = [];
+    const staying = [];
+    state.passengers.forEach((p) => {
+      if (p.dest === stopName || Math.random() < 0.35) {
+        leaving.push(p);
+      } else {
+        staying.push(p);
+      }
+    });
+    if (!leaving.length) return "";
+    state.passengers = staying;
+    const tipTotal = leaving.length * 25;
+    state.money += tipTotal;
+    state.score += leaving.length * 50;
+    const names = leaving.map((p) => p.name).join(", ");
+    showToast(lang === "ms"
+      ? `🚶 Turun di ${stopName}: ${names} (+RM ${tipTotal})`
+      : `🚶 Disembarked at ${stopName}: ${names} (+RM ${tipTotal})`);
+    return lang === "ms"
+      ? `🚶 Penumpang turun di ${stopName}: ${names} (Tip +RM ${tipTotal}).\n\n`
+      : `🚶 Disembarked at ${stopName}: ${names} (Tip +RM ${tipTotal}).\n\n`;
   }
 
   function renderFmRadio() {
@@ -252,11 +346,12 @@
     const stId = state.stationId || "era";
     const st = DATA.fmStations.find((x) => x.id === stId) || DATA.fmStations[0];
     const on = window.SoundEngine.isRadioOn();
+    const status = window.SoundEngine.getRadioStatus();
 
-    $("btnRadioPower").textContent = on ? "ON" : "OFF";
+    $("btnRadioPower").textContent = on ? (status === "connecting" ? "..." : "LIVE") : "OFF";
     $("btnRadioPower").classList.toggle("on", on);
     $("btnRadioPower").setAttribute("aria-pressed", String(on));
-    $("fmEq").classList.toggle("playing", on);
+    $("fmEq").classList.toggle("playing", on && status === "live");
     $("radioStationLabel").textContent = st.name;
     $("radioTagline").textContent = st.tagline;
 
@@ -270,12 +365,17 @@
       .join("");
 
     if (on) {
-      $("radioReadout").textContent = `${loc(st.chatter)}\n📡 ${loc(stop.radioMsg)}`;
-      $("radioReadout").style.color = "var(--good)";
+      const statusLine = status === "connecting"
+        ? (lang === "ms" ? "⏳ Menyambung ke siaran langsung FM Malaysia..." : "⏳ Connecting to live Malaysian FM stream...")
+        : status === "error"
+          ? (lang === "ms" ? "⚠️ Siaran tersekat oleh pelayar/rangkaian — cuba stesen FM lain di atas." : "⚠️ Stream blocked by network/browser — try another FM station above.")
+          : loc(st.chatter);
+      $("radioReadout").textContent = `${statusLine}\n📡 ${loc(stop.radioMsg)}`;
+      $("radioReadout").style.color = status === "error" ? "var(--warn)" : "var(--good)";
     } else {
       $("radioReadout").textContent = lang === "ms"
-        ? "Radio FM dimatikan. Tekan ON atau pilih mana-mana stesen (ERA, SINAR, SURIA, HITZ, MIX) untuk mula mendengar."
-        : "FM Radio is OFF. Tap ON or pick any Malaysian station (ERA, SINAR, SURIA, HITZ, MIX) to tune in.";
+        ? "Radio FM dimatikan. Tekan LIVE atau pilih stesen sebenar (ERA, SURIA, GEGAR, HITZ, FLY FM) untuk dengar siaran langsung."
+        : "FM Radio is OFF. Tap LIVE or pick any real Malaysian station (ERA, SURIA, GEGAR, HITZ, FLY FM) to stream live.";
       $("radioReadout").style.color = "var(--muted)";
     }
   }
@@ -350,17 +450,18 @@
         btn.addEventListener("click", () => resolveEncounterChoice(enc, Number(btn.dataset.choice)));
       });
     } else if (state.phase === "inspection") {
-      const pId = state.passengerOrder[state.passengerCursor % state.passengerOrder.length];
-      const p = route.passengers.find((x) => x.id === pId);
+      // Disembark any passengers arriving at this stop, then generate a fresh random passenger wanting to board!
+      const disembarkNote = processDisembarking(toStop.name);
+      const p = generateRandomPassenger(state.routeId, state.legIndex);
       unlockCodex(p.codexId);
 
       $("eventTag").textContent = t("tagInspection");
       $("eventTitle").textContent = lang === "ms"
-        ? `Penumpang Menahan di Bahu Jalan: ${p.name}`
-        : `Hitchhiker Flagging You Down: ${p.name}`;
-      $("eventBody").textContent = lang === "ms"
-        ? "Periksa tiket, jam tangan, dan barangan penumpang sebelum membuka pintu. Anda juga boleh tala radio untuk menyemak kod tiket sah."
-        : "Inspect ticket code, watch time, and luggage before unlocking the doors. Tune your field radio to verify valid ticket prefixes.";
+        ? `Penumpang Menahan di ${toStop.name}: ${p.name}`
+        : `Passenger Boarding at ${toStop.name}: ${p.name}`;
+      $("eventBody").textContent = disembarkNote + (lang === "ms"
+        ? "Periksa tiket, jam tangan, dan barangan penumpang sebelum membuka pintu. Anda boleh memuatkan sehingga 4 penumpang."
+        : "Inspect ticket code, watch time, and luggage before unlocking the doors. You can carry up to 4 passengers.");
 
       $("dossierBox").classList.remove("hidden");
       $("dossierBox").innerHTML = `
@@ -379,11 +480,12 @@
         $("hintBanner").classList.remove("hidden");
       }
 
+      const full = state.passengers.length >= 4;
       $("choicesList").innerHTML = `
-        <button class="choice-btn" data-vet="board">
+        <button class="choice-btn" data-vet="board" ${full ? "disabled" : ""}>
           <div class="choice-main">
-            <strong>${lang === "ms" ? "Benarkan Naik & Kutip Tambang" : "Let Them Board & Collect Fare"}</strong>
-            <span>${lang === "ms" ? "Jika penumpang sah, anda terima tambang RM & bonus." : "If genuine, earn RM fare & morale bonus."}</span>
+            <strong>${full ? (lang === "ms" ? "Kabin Penuh (4/4 Penumpang)" : "Cabin Full (4/4 Passengers)") : (lang === "ms" ? "Benarkan Naik & Kutip Tambang" : "Let Them Board & Collect Fare")}</strong>
+            <span>${lang === "ms" ? "Jika penumpang sah, anda terima tambang RM & bonus apabila mereka turun." : "If genuine, earn RM fare & tip when they disembark."}</span>
           </div>
           <span class="choice-cost">+RM ${p.fare}</span>
         </button>
@@ -503,7 +605,7 @@
         deltas = { sanity: -22, hull: -8, fuel: -4, score: 20 };
         window.SoundEngine.warn();
       } else {
-        state.passengers.push({ name: p.name, ticket: p.ticket });
+        state.passengers.push({ name: p.name, ticket: p.ticket, dest: p.dest });
         text = loc(p.goodText);
         deltas = {
           money: p.fare,
@@ -612,38 +714,9 @@
     }
 
     const route = DATA.routes[state.routeId];
-    if (state.phase === "driving") {
-      $("eventTag").textContent = lang === "ms" ? "MEMANDU · KAWALAN STERENG" : "DRIVING · STEERING ACTIVE";
-      $("eventTitle").textContent = lang === "ms"
-        ? `Memandu: ${fromStop.name} → ${toStop.name}`
-        : `Driving: ${fromStop.name} → ${toStop.name}`;
-      $("eventBody").textContent = lang === "ms"
-        ? "Tahan pedal Minyak (W) atau tekan Auto untuk memandu. Pusing Stereng (A / D atau seret stereng) untuk mengelak lubang & dahan di jalan berkabus!"
-        : "Hold Gas (W) or tap Auto to drive. Turn the Steering Wheel (A / D or drag wheel) to dodge potholes & branches on the misty road!";
-      $("choicesList").innerHTML = `
-        <button class="choice-btn" id="btnSkipDrive">
-          <div class="choice-main">
-            <strong>${lang === "ms" ? "Terus ke Hentian Seterusnya (Langkau Pandu)" : "Fast-Forward to Next Event"}</strong>
-            <span>${lang === "ms" ? "Atau teruskan memandu menggunakan stereng & pedal di atas." : "Or keep steering with the wheel & pedals above."}</span>
-          </div>
-          <span class="choice-cost">→</span>
-        </button>
-      `;
-      $("btnSkipDrive").addEventListener("click", () => {
-        drive.legProgress = 100;
-        drive.speed = 0;
-        state.phase = "encounter";
-        saveState();
-        renderPlayHUD();
-        renderCurrentPhase();
-      });
-    } else if (state.phase === "encounter") {
-      // Alternate inspection on most legs
-      if (state.passengerCursor < route.passengers.length) {
-        state.phase = "inspection";
-      } else {
-        state.phase = "pitstop";
-      }
+    if (state.phase === "encounter") {
+      // Every stop gets random disembarking & boarding!
+      state.phase = "inspection";
     } else if (state.phase === "inspection") {
       if (state.legIndex >= route.stops.length - 2) {
         finishRun(true);
@@ -1118,6 +1191,9 @@
 
     $("radioVolSlider").addEventListener("input", (e) => {
       window.SoundEngine.setRadioVolume(Number(e.target.value) / 100);
+    });
+    window.SoundEngine.setRadioStatusHandler(() => {
+      if (state && !$("screenPlay").classList.contains("hidden")) renderPlayHUD();
     });
 
     // Use inventory item

@@ -240,21 +240,10 @@ window.GAME_DATA = {
       freq: "103.3",
       name: "103.3 ERA",
       langTag: "BM",
-      tagline: "BM · Muzik Hit Terbaik",
+      tagline: "BM · Muzik Hit Terbaik (Live Stream)",
       chatter: {
-        ms: "♪ ERA Malam: Muzik hit tanpa henti menemani pemandu malam di seluruh Malaysia.",
-        en: "♪ ERA Late Night (BM): Non-stop Malaysian hits keeping night drivers awake."
-      }
-    },
-    {
-      id: "sinar",
-      freq: "105.7",
-      name: "105.7 SINAR",
-      langTag: "BM",
-      tagline: "BM · Muzik Retro Terbaik",
-      chatter: {
-        ms: "♪ SINAR Klasik: Balada rock kapak 90-an & kenangan lebuh raya lama.",
-        en: "♪ SINAR Classic (BM): 90s Malay rock ballads & nostalgic highway anthems."
+        ms: "🔴 SIARAN LANGSUNG ERA FM · Muzik Hit Terbaik Malaysia.",
+        en: "🔴 LIVE STREAM: ERA FM (Malay) · Malaysia's #1 Hit Music."
       }
     },
     {
@@ -262,10 +251,21 @@ window.GAME_DATA = {
       freq: "105.3",
       name: "105.3 SURIA",
       langTag: "BM",
-      tagline: "BM · Segalanya Hiburan",
+      tagline: "BM · Segalanya Hiburan (Live Stream)",
       chatter: {
-        ms: "♪ SURIA Cinta & Santai: Alunan tenang & laporan trafik malam khas untuk anda.",
-        en: "♪ SURIA Night Chill (BM): Acoustic late-night tracks & highway weather updates."
+        ms: "🔴 SIARAN LANGSUNG SURIA FM · Segalanya Hiburan.",
+        en: "🔴 LIVE STREAM: SURIA FM (Malay) · Late-Night Entertainment."
+      }
+    },
+    {
+      id: "gegar",
+      freq: "88.1",
+      name: "88.1 GEGAR",
+      langTag: "BM",
+      tagline: "BM · THR Gegar Pantai Timur (Live Stream)",
+      chatter: {
+        ms: "🔴 SIARAN LANGSUNG THR GEGAR · Pilihan Pemandu Malam.",
+        en: "🔴 LIVE STREAM: THR GEGAR (Malay) · Night Drivers' Favorite."
       }
     },
     {
@@ -273,24 +273,82 @@ window.GAME_DATA = {
       freq: "92.9",
       name: "92.9 HITZ",
       langTag: "EN",
-      tagline: "EN · All The Hits, All The Time",
+      tagline: "EN · All The Hits, All The Time (Live Stream)",
       chatter: {
-        ms: "♪ HITZ FM (EN): Lagu carta antarabangsa rancak untuk kekal cergas di selekoh.",
-        en: "♪ HITZ FM (EN): Upbeat Top 40 chart toppers to keep your reflexes sharp."
+        ms: "🔴 SIARAN LANGSUNG HITZ FM (EN) · All The Hits, All The Time.",
+        en: "🔴 LIVE STREAM: HITZ FM (English) · All The Hits, All The Time."
       }
     },
     {
-      id: "mix",
-      freq: "94.5",
-      name: "94.5 MIX",
+      id: "fly",
+      freq: "95.8",
+      name: "95.8 FLY FM",
       langTag: "EN",
-      tagline: "EN · Today's Best Music",
+      tagline: "EN · Play The Most Hit Music (Live Stream)",
       chatter: {
-        ms: "♪ MIX FM (EN): Rentak R&B dan lo-fi malam yang menenangkan kabin.",
-        en: "♪ MIX FM (EN): Smooth late-night R&B & chill grooves for misty drives."
+        ms: "🔴 SIARAN LANGSUNG FLY FM (EN) · Muzik Carta Inggeris.",
+        en: "🔴 LIVE STREAM: FLY FM (English) · Play The Most Hit Music."
       }
     }
   ],
+
+  randomPassengerPool: {
+    borneo: {
+      prefix: "BN-",
+      names: ["Dayang Nurul", "Renjer Matthew", "Pak Cik Lajim", "Clarissa Joannes", "Abang Zaki", "Cikgu Beatrice", "En. Sylvester", "Mak Cik Salmah", "Siti Rohaya", "Jefri Madius"],
+      luggage: [
+        { ms: "Bakul rotan berisi halia bukit & sayur tamu", en: "Rattan basket of highland ginger & fresh greens" },
+        { ms: "Beg galas Jabatan Perhutanan & lampu suluh", en: "Forestry backpack & field flashlight" },
+        { ms: "Kotak kopi Tenom & termos air panas", en: "Box of Tenom coffee & hot water thermos" },
+        { ms: "Beg pakaian hujung minggu & payung lipat", en: "Weekend duffel bag & folding umbrella" },
+        { ms: "Guni kecil beras Bario & buah tarap", en: "Small sack of Bario rice & tarap fruit" }
+      ],
+      quotes: [
+        { ms: "“Van pasar tadi rosak, boleh tumpang ke hentian depan? Saya bayar tambang penuh.”", en: "“My market van broke down—can I catch a lift to the next town? Full fare ready.”" },
+        { ms: "“Sejuk betul malam ni di banjaran. Boleh saya duduk di belakang?”", en: "“Freezing up on the range tonight. Mind if I take a back seat?”" },
+        { ms: "“Saya nak balik kampung sebelum subuh. Ini kod tiket saya.”", en: "“Heading back to the kampung before dawn. Here's my ticket code.”" }
+      ],
+      anomalyNames: ["Lelaki Baju Hujan Kelabu", "Wanita Berselendang Pua", "Penumpang Bertopi Rotan Basah", "Budak Lelaki Tanpa Kasut"],
+      anomalyOrigins: ["Kg. Hilang (Tiada dalam peta)", "Hentian Batu 19 (Ditutup)", "Simpang Balak 1994"],
+      anomalyLuggage: [
+        { ms: "Beg kanvas kosong menitiskan air sungai beku", en: "Empty canvas bag dripping ice-cold river water" },
+        { ms: "Bungkusan kain putih tanpa berat", en: "Weightless white cloth bundle" },
+        { ms: "Tiada beg — cuma daun kering di genggaman", en: "No luggage — just dry leaves clenched in hand" }
+      ],
+      anomalyQuotes: [
+        { ms: "“Bukankah kita sudah melintasi jambatan ini tiga kali malam ini?”", en: "“Haven't we crossed this same bridge three times tonight?”" },
+        { ms: "“Kenapa kamu kira penumpang? Tempat duduk belakang memang sentiasa penuh.”", en: "“Why count passengers? The back row is always full.”" },
+        { ms: "“Saya tunggu bas sejak tahun 1994... jam saya masih 02:14.”", en: "“I've been waiting since 1994... my watch is still 02:14.”" }
+      ]
+    },
+    karak: {
+      prefix: "KL-",
+      names: ["Pak Cik Razak", "Nurul Huda", "Abang Faizal", "Uncle Chong", "Kakak Rohana", "En. Hafiz", "Dr. Priya", "Adik Amirul", "Cikgu Azhar"],
+      luggage: [
+        { ms: "Beg pakaian & termos teh tarik suam", en: "Duffel bag & warm teh tarik thermos" },
+        { ms: "Beg komputer riba & jaket hujan", en: "Laptop backpack & rain jacket" },
+        { ms: "Kotak kuih tradisional untuk keluarga di Bentong", en: "Box of traditional kuih for family in Bentong" },
+        { ms: "Beg peralatan bengkel & pengecas telefon", en: "Tool bag & power bank" }
+      ],
+      quotes: [
+        { ms: "“Kereta saya rosak pam minyak dekat tol. Boleh tumpang ke hentian depan?”", en: "“My fuel pump died near the toll. Can I hitch a ride ahead?”" },
+        { ms: "“Bas ekspres terlepas tadi. Saya ada tiket sah & tunai.”", en: "“Missed the express coach. I've got a valid ticket and cash.”" },
+        { ms: "“Kabus tebal sangat malam ni, lega nampak kenderaan abang.”", en: "“Thick fog tonight—relieved to spot your headlights.”" }
+      ],
+      anomalyNames: ["Penumpang Berkot 1977", "Wanita Kebaya Merah Kabus", "Lelaki Tanpa Bayang", "Penumpang Tempat Duduk 7"],
+      anomalyOrigins: ["Terowong Lama (1977)", "Batu 14 (Ditutup)", "R&R Lama Jam 3 Pagi"],
+      anomalyLuggage: [
+        { ms: "Beg kulit usang berbau tanah lembap", en: "Worn leather satchel smelling of damp earth" },
+        { ms: "Tiket kertas kuning bertarikh 1977", en: "Yellowed paper ticket dated 1977" },
+        { ms: "Beg kosong yang terasa sejuk membeku", en: "Freezing-cold empty bag" }
+      ],
+      anomalyQuotes: [
+        { ms: "“Tol Gombak masih 50 sen kan? Cepat sikit.”", en: "“Gombak toll is still 50 cents, right? Hurry.”" },
+        { ms: "“Jangan toleh cermin belakang apabila masuk terowong.”", en: "“Don't look in the rearview mirror inside the tunnel.”" },
+        { ms: "“Kereta kuning di depan tu kawan saya... kenapa awak tak potong?”", en: "“That yellow car ahead is my friend... why didn't you overtake?”" }
+      ]
+    }
+  },
 
   difficulties: {
     beginner: {
