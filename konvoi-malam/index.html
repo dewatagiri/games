@@ -150,51 +150,131 @@
         </div>
       </section>
 
-      <!-- SCREEN 2: ACTIVE EXPEDITION HUD -->
+      <!-- SCREEN 2: ACTIVE EXPEDITION COCKPIT & HUD -->
       <section class="panel-screen hidden" id="screenPlay">
-        <!-- Resource Bars -->
-        <div class="hud-stats">
-          <div class="stat-card">
-            <div class="stat-head">
-              <span>⛽ <span data-i18n="fuel">Minyak</span></span>
-              <strong id="valFuel">100%</strong>
+        <!-- Route Progress Stepper -->
+        <div class="route-stepper" id="routeStepper"></div>
+
+        <!-- MALAYSIAN RHD CAR DASHBOARD (Center Console Left | Driver Steering & Pedals Right) -->
+        <div class="car-dashboard" id="carDashboard">
+          <!-- LEFT / CENTER CONSOLE: FM Radio + Car Switches -->
+          <div class="dash-center">
+            <div class="fm-box">
+              <div class="side-title-row">
+                <h3 class="side-title">📻 <span data-i18n="radioTitle">RADIO FM MALAYSIA</span></h3>
+                <button class="fm-power-btn" id="btnRadioPower" aria-pressed="false">OFF</button>
+              </div>
+              <div class="fm-display">
+                <div class="fm-display-top">
+                  <span class="fm-station-name" id="radioStationLabel">103.3 ERA</span>
+                  <div class="fm-eq" id="fmEq" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+                <span class="fm-tagline" id="radioTagline">BM · Muzik Hit Terbaik</span>
+              </div>
+              <div class="fm-presets" id="fmPresets"></div>
+              <div class="fm-vol-row">
+                <span class="ctrl-label">🔊 <span data-i18n="radioVol">Bunyi</span></span>
+                <input type="range" id="radioVolSlider" min="0" max="100" step="5" value="65" class="radio-slider" aria-label="FM Radio volume" />
+              </div>
+              <p class="radio-readout" id="radioReadout">Tekan mana-mana stesen FM untuk mula mendengar siaran &amp; amaran laluan.</p>
             </div>
-            <div class="bar-track"><div class="bar-fill bar-fuel" id="barFuel"></div></div>
+
+            <!-- Car Center Switch Bank -->
+            <div class="switch-bank">
+              <button class="car-sw" id="swLights" title="Headlights Low / Fog">💡 <span id="swLightsLbl">Kabus</span></button>
+              <button class="car-sw active" id="swWipers" title="Windshield Wipers">🌧️ <span data-i18n="swWipers">Pengelap</span></button>
+              <button class="car-sw" id="swCabin" title="Cabin Light">🔦 <span data-i18n="swCabin">Kabin</span></button>
+              <button class="car-sw" id="swMirror" title="Rearview Mirror">🪞 <span data-i18n="swMirror">Cermin</span></button>
+              <button class="car-sw" id="swHazard" title="Hazard Lights">⚠️ <span data-i18n="swHazard">Hazard</span></button>
+              <button class="car-sw" id="swHorn" title="Horn (H)">📢 <span data-i18n="swHorn">Hon</span></button>
+              <button class="car-sw" id="swAuto" title="Auto-Cruise Assist">🅰️ <span data-i18n="swAuto">Auto</span></button>
+            </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-head">
-              <span>🔧 <span data-i18n="integrity">Enjin</span></span>
-              <strong id="valHull">100%</strong>
+
+          <!-- RIGHT / DRIVER SIDE (Malaysian RHD): Instrument Cluster + Steering Wheel + Pedals -->
+          <div class="dash-driver">
+            <!-- Instrument Cluster -->
+            <div class="cluster-bar">
+              <div class="speedo-box">
+                <span class="speedo-num" id="valSpeed">0</span>
+                <span class="speedo-unit">km/j</span>
+                <span class="gear-badge" id="valGear">D</span>
+              </div>
+              <div class="cluster-gauges">
+                <div class="mini-gauge">
+                  <div class="mini-head"><span>⛽ <span data-i18n="fuel">Minyak</span></span><strong id="valFuel">100%</strong></div>
+                  <div class="bar-track"><div class="bar-fill bar-fuel" id="barFuel"></div></div>
+                </div>
+                <div class="mini-gauge">
+                  <div class="mini-head"><span>🔧 <span data-i18n="integrity">Enjin</span></span><strong id="valHull">100%</strong></div>
+                  <div class="bar-track"><div class="bar-fill bar-hull" id="barHull"></div></div>
+                </div>
+                <div class="mini-gauge">
+                  <div class="mini-head"><span>🧭 <span data-i18n="composure">Tenang</span></span><strong id="valSanity">100%</strong></div>
+                  <div class="bar-track"><div class="bar-fill bar-sanity" id="barSanity"></div></div>
+                </div>
+              </div>
+              <div class="cluster-cash">
+                <strong id="valMoney">RM 240</strong>
+                <span id="valDiffBadge">SEDERHANA</span>
+                <span id="valScore">0 pts</span>
+              </div>
             </div>
-            <div class="bar-track"><div class="bar-fill bar-hull" id="barHull"></div></div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-head">
-              <span>🧭 <span data-i18n="composure">Tenang</span></span>
-              <strong id="valSanity">100%</strong>
+
+            <!-- Steering Wheel + Normal Car Pedals (Brake Left, Gas Right) -->
+            <div class="wheel-and-pedals">
+              <div class="wheel-zone">
+                <button class="steer-btn" id="btnSteerLeft" aria-label="Steer Left">◀ <span>A</span></button>
+                <div class="wheel-wrap" id="steeringWheelWrap" title="Drag or use A/D / Arrow keys to steer">
+                  <svg class="steering-wheel" id="steeringWheel" viewBox="0 0 160 160" aria-label="Steering wheel">
+                    <circle cx="80" cy="80" r="68" fill="none" stroke="#1f2c2a" stroke-width="15"/>
+                    <circle cx="80" cy="80" r="68" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="14 6" opacity="0.5"/>
+                    <!-- Top center marker -->
+                    <rect x="76" y="6" width="8" height="14" rx="3" fill="var(--accent)"/>
+                    <!-- 3 Spokes -->
+                    <path d="M20 74 L62 76 L62 88 L20 90 Z" fill="#233330"/>
+                    <path d="M140 74 L98 76 L98 88 L140 90 Z" fill="#233330"/>
+                    <path d="M72 94 L88 94 L92 144 L68 144 Z" fill="#233330"/>
+                    <!-- Horn Hub -->
+                    <circle cx="80" cy="82" r="24" fill="#121c1a" stroke="var(--line-strong)" stroke-width="2.5"/>
+                    <text x="80" y="86" text-anchor="middle" fill="var(--accent)" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700">KM</text>
+                  </svg>
+                </div>
+                <button class="steer-btn" id="btnSteerRight" aria-label="Steer Right"><span>D</span> ▶</button>
+              </div>
+
+              <!-- Footwell Pedals: Brake on Left, Gas/Minyak on Right (Standard Car Layout) -->
+              <div class="pedal-zone">
+                <button class="pedal-btn pedal-brake" id="btnPedalBrake" aria-label="Brake (S)">
+                  <span class="pedal-key">S</span>
+                  <strong data-i18n="pedalBrake">Brek</strong>
+                </button>
+                <button class="pedal-btn pedal-gas" id="btnPedalGas" aria-label="Gas / Accelerate (W)">
+                  <span class="pedal-key">W</span>
+                  <strong data-i18n="pedalGas">Minyak</strong>
+                </button>
+              </div>
             </div>
-            <div class="bar-track"><div class="bar-fill bar-sanity" id="barSanity"></div></div>
-          </div>
-          <div class="stat-card stat-money">
-            <div class="stat-head">
-              <span>💵 <span data-i18n="cash">Tunai</span></span>
-              <strong id="valMoney">RM 240</strong>
-            </div>
-            <div class="stat-sub">
-              <span id="valDiffBadge">SEDERHANA</span> · <span id="valScore">0 pts</span>
+
+            <!-- Live Drive Progress to Next Checkpoint -->
+            <div class="drive-progress-wrap" id="driveProgressWrap">
+              <div class="drive-progress-head">
+                <span id="driveStatusText">Tekan Minyak (W) atau Auto untuk memandu ke hentian seterusnya...</span>
+                <strong id="drivePct">0%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-drive" id="barDrive"></div></div>
             </div>
           </div>
         </div>
 
-        <!-- Route Progress Stepper -->
-        <div class="route-stepper" id="routeStepper"></div>
-
-        <!-- Split Workspace: Event Card + Tactical Controls -->
+        <!-- Split Workspace Below Dashboard: Active Encounter / Vetting / Pit Stop + Supplies & Manifest -->
         <div class="play-grid">
           <!-- Main Narrative / Deduction / Pit Stop Card -->
           <div class="event-card" id="eventCard">
             <div class="event-meta">
-              <span class="event-tag" id="eventTag">PERJALANAN</span>
+              <span class="event-tag" id="eventTag">MEMANDU</span>
               <span class="event-loc" id="eventLoc">Kota Kinabalu → Kundasang</span>
             </div>
             <h2 class="event-title" id="eventTitle">Memulakan Enjin...</h2>
@@ -213,55 +293,12 @@
             <div class="outcome-box hidden" id="outcomeBox">
               <p id="outcomeText"></p>
               <div class="delta-pills" id="outcomeDeltas"></div>
-              <button class="btn-primary" id="btnNextStep" data-i18n="continueJourney">Teruskan Laluan →</button>
+              <button class="btn-primary" id="btnNextStep" data-i18n="continueJourney">Teruskan Memandu →</button>
             </div>
           </div>
 
-          <!-- Right Sidebar: Tactical Rig, Radio & Manifest -->
+          <!-- Right Sidebar: Supplies & Passenger Manifest -->
           <aside class="side-panel">
-            <!-- Pace & Lights Control -->
-            <div class="side-box">
-              <h3 class="side-title" data-i18n="rigControls">KAWALAN KENDERAAN</h3>
-              <div class="control-row">
-                <span class="ctrl-label" data-i18n="pace">Kelajuan</span>
-                <div class="seg-group" id="paceGroup">
-                  <button class="seg-btn" data-pace="slow" data-i18n="paceSlow">Perlahan</button>
-                  <button class="seg-btn active" data-pace="steady" data-i18n="paceSteady">Stabil</button>
-                  <button class="seg-btn" data-pace="fast" data-i18n="paceFast">Laju</button>
-                </div>
-              </div>
-              <div class="control-row">
-                <span class="ctrl-label" data-i18n="headlights">Lampu</span>
-                <div class="seg-group" id="lightGroup">
-                  <button class="seg-btn active" data-light="low" data-i18n="lightLow">Rendah</button>
-                  <button class="seg-btn" data-light="fog" data-i18n="lightFog">Kabus</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Malaysian FM Car Radio (5 Top Stations: 3 BM, 2 EN) -->
-            <div class="side-box fm-box">
-              <div class="side-title-row">
-                <h3 class="side-title">📻 <span data-i18n="radioTitle">RADIO FM MALAYSIA</span></h3>
-                <button class="fm-power-btn" id="btnRadioPower" aria-pressed="false">OFF</button>
-              </div>
-              <div class="fm-display">
-                <div class="fm-display-top">
-                  <span class="fm-station-name" id="radioStationLabel">103.3 ERA</span>
-                  <div class="fm-eq" id="fmEq" aria-hidden="true">
-                    <span></span><span></span><span></span><span></span>
-                  </div>
-                </div>
-                <span class="fm-tagline" id="radioTagline">BM · Muzik Hit Terbaik</span>
-              </div>
-              <div class="fm-presets" id="fmPresets"></div>
-              <div class="fm-vol-row">
-                <span class="ctrl-label">🔊 <span data-i18n="radioVol">Kelantangan</span></span>
-                <input type="range" id="radioVolSlider" min="0" max="100" step="5" value="65" class="radio-slider" aria-label="FM Radio volume" />
-              </div>
-              <p class="radio-readout" id="radioReadout">Tekan mana-mana stesen FM di atas untuk mula mendengar siaran &amp; amaran laluan.</p>
-            </div>
-
             <!-- Inventory / Supplies -->
             <div class="side-box">
               <h3 class="side-title" data-i18n="suppliesTitle">BEKALAN &amp; KELENGKAPAN</h3>

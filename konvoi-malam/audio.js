@@ -260,14 +260,22 @@ window.SoundEngine = (function () {
   function scheduleAmbientChime() {
     clearTimeout(chimeTimer);
     if (!ambientEnabled || !ctx) return;
-    const delay = 5200 + Math.random() * 5200;
+    const delay = 3600 + Math.random() * 4000;
     chimeTimer = setTimeout(() => {
       if (!ambientEnabled || !ctx) return;
-      const notes = currentTheme === "borneo"
-        ? [293.66, 329.63, 392.0, 440.0, 523.25]
-        : [220.0, 261.63, 293.66, 329.63, 349.23];
-      const freq = notes[Math.floor(Math.random() * notes.length)];
-      playNote(ambientGain, freq, 1.8, 0.045, "sine");
+      // Eerie brooding minor / mist suspense motif (low drone + haunting bell)
+      const eerieNotes = currentTheme === "borneo"
+        ? [146.83, 174.61, 220.0, 233.08, 311.13, 440.0] // D minor / Phrygian mist
+        : [130.81, 155.56, 185.0, 207.65, 293.66, 392.0]; // C diminished / dark highway
+      const root = eerieNotes[Math.floor(Math.random() * 3)];
+      const high = eerieNotes[3 + Math.floor(Math.random() * 3)];
+      // Brooding sub-drone pad
+      playNote(ambientGain, root * 0.5, 3.8, 0.085, "sawtooth", 240);
+      // Haunting high bell / gong overtone
+      playNote(ambientGain, high, 2.6, 0.055, "sine", 1400);
+      setTimeout(() => {
+        if (ambientEnabled && ctx) playNote(ambientGain, high * 0.943, 2.2, 0.035, "triangle", 1100);
+      }, 420);
       scheduleAmbientChime();
     }, delay);
   }
@@ -349,6 +357,13 @@ window.SoundEngine = (function () {
     warn() {
       if (!ambientEnabled && !radioOn) return;
       playNote(masterGain, 196, 0.25, 0.07, "sawtooth", 700);
+    },
+    horn() {
+      init();
+      if (!ctx || !masterGain) return;
+      // Dual-tone Malaysian car horn (F4 + A4)
+      playNote(masterGain, 349.23, 0.32, 0.14, "sawtooth", 1400);
+      playNote(masterGain, 440.0, 0.32, 0.12, "sawtooth", 1400);
     }
   };
 })();

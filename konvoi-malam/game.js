@@ -12,6 +12,23 @@
   let unlockedCodex = loadCodex();
   let deferredInstallPrompt = null;
 
+  // Live car cockpit driving controls
+  const drive = {
+    gas: false,
+    brake: false,
+    left: false,
+    right: false,
+    dragSteer: 0,
+    autoCruise: false,
+    wipers: true,
+    cabin: false,
+    mirror: false,
+    hazard: false,
+    speed: 0,      // km/h
+    steerVal: 0,   // -1..1
+    legProgress: 0 // 0..100 toward next checkpoint
+  };
+
   const $ = (id) => document.getElementById(id);
 
   function t(key) {
@@ -115,13 +132,12 @@
       routeId,
       diffId,
       legIndex: 0,
-      phase: "encounter", // encounter -> inspection -> pitstop -> next leg
+      phase: "driving", // driving -> encounter -> inspection -> pitstop -> next leg
       fuel: diff.startFuel,
       hull: diff.startHull,
       sanity: diff.startSanity,
       money: diff.startMoney,
       score: 0,
-      pace: "steady",
       lights: "low",
       stationId: "era",
       items: diffId === "beginner" ? { kopi: 1 } : {},
@@ -136,9 +152,19 @@
       ended: false
     };
 
-    applyTheme(routeId);
-    window.SceneRenderer.setPace(state.pace);
+    drive.speed = 0;
+    drive.steerVal = 0;
+    drive.legProgress = 0;
+    drive.autoCruise = false;
+    window.SceneRenderer.resetRoad();
+    window.SceneRenderer.setPassengers(0);
     window.SceneRenderer.setLights(state.lights);
+    window.SceneRenderer.setWipers(drive.wipers);
+    window.SceneRenderer.setCabinLight(drive.cabin);
+    window.SceneRenderer.setMirrorFocus(drive.mirror);
+    window.SceneRenderer.setHazard(drive.hazard);
+
+    applyTheme(routeId);
     saveState();
     showScreen("screenPlay");
     renderPlayHUD();
@@ -178,13 +204,15 @@
       })
       .join("");
 
-    // Pace & lights active buttons
-    document.querySelectorAll("#paceGroup .seg-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.pace === state.pace);
-    });
-    document.querySelectorAll("#lightGroup .seg-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.light === state.lights);
-    });
+    // Sync car switches
+    $("swLights").classList.toggle("active", state.lights === "fog");
+    $("swLightsLbl").textContent = state.lights === "fog" ? t("lightFog") : t("lightLow");
+    $("swWipers").classList.toggle("active", drive.wipers);
+    $("swCabin").classList.toggle("active", drive.cabin);
+    $("swMirror").classList.toggle("active", drive.mirror);
+    $("swHazard").classList.toggle("active", drive.hazard);
+    $("swAuto").classList.toggle("active", drive.autoCruise);
+    window.SceneRenderer.setPassengers(state.passengers.length);
 
     // FM Radio UI
     renderFmRadio();
@@ -263,7 +291,32 @@
     $("outcomeBox").classList.add("hidden");
     $("choicesList").classList.remove("hidden");
 
-    if (state.phase === "encounter") {
+    if (state.phase === "driving") {
+      $("eventTag").textContent = lang === "ms" ? "MEMANDU · KAWALAN STERENG" : "DRIVING · STEERING ACTIVE";
+      $("eventTitle").textContent = lang === "ms"
+        ? `Memandu: ${fromStop.name} → ${toStop.name}`
+        : `Driving: ${fromStop.name} → ${toStop.name}`;
+      $("eventBody").textContent = lang === "ms"
+        ? "Tahan pedal Minyak (W) atau tekan Auto untuk memandu. Pusing Stereng (A / D atau seret stereng) untuk mengelak lubang & dahan di jalan berkabus!"
+        : "Hold Gas (W) or tap Auto to drive. Turn the Steering Wheel (A / D or drag wheel) to dodge potholes & branches on the misty road!";
+      $("choicesList").innerHTML = `
+        <button class="choice-btn" id="btnSkipDrive">
+          <div class="choice-main">
+            <strong>${lang === "ms" ? "Terus ke Hentian Seterusnya (Langkau Pandu)" : "Fast-Forward to Next Event"}</strong>
+            <span>${lang === "ms" ? "Atau teruskan memandu menggunakan stereng & pedal di atas." : "Or keep steering with the wheel & pedals above."}</span>
+          </div>
+          <span class="choice-cost">→</span>
+        </button>
+      `;
+      $("btnSkipDrive").addEventListener("click", () => {
+        drive.legProgress = 100;
+        drive.speed = 0;
+        state.phase = "encounter";
+        saveState();
+        renderPlayHUD();
+        renderCurrentPhase();
+      });
+    } else if (state.phase === "encounter") {
       const encId = state.encounterOrder[state.encounterCursor % state.encounterOrder.length];
       const enc = route.encounters.find((e) => e.id === encId);
       unlockCodex(enc.codexId);
@@ -352,10 +405,9 @@
 
   function applyDeltas(deltas) {
     const diff = DATA.difficulties[state.diffId];
-    const paceFuel = state.pace === "fast" ? -3 : state.pace === "slow" ? 1 : 0;
     const applied = {};
 
-    let fuelDelta = (deltas.fuel || 0) + paceFuel;
+    let fuelDelta = deltas.fuel || 0;
     if (fuelDelta < 0) fuelDelta = Math.round(fuelDelta * diff.fuelDrainMult);
     if (fuelDelta) {
       state.fuel = clamp(state.fuel + fuelDelta, 0, 100);
@@ -559,7 +611,32 @@
     }
 
     const route = DATA.routes[state.routeId];
-    if (state.phase === "encounter") {
+    if (state.phase === "driving") {
+      $("eventTag").textContent = lang === "ms" ? "MEMANDU · KAWALAN STERENG" : "DRIVING · STEERING ACTIVE";
+      $("eventTitle").textContent = lang === "ms"
+        ? `Memandu: ${fromStop.name} → ${toStop.name}`
+        : `Driving: ${fromStop.name} → ${toStop.name}`;
+      $("eventBody").textContent = lang === "ms"
+        ? "Tahan pedal Minyak (W) atau tekan Auto untuk memandu. Pusing Stereng (A / D atau seret stereng) untuk mengelak lubang & dahan di jalan berkabus!"
+        : "Hold Gas (W) or tap Auto to drive. Turn the Steering Wheel (A / D or drag wheel) to dodge potholes & branches on the misty road!";
+      $("choicesList").innerHTML = `
+        <button class="choice-btn" id="btnSkipDrive">
+          <div class="choice-main">
+            <strong>${lang === "ms" ? "Terus ke Hentian Seterusnya (Langkau Pandu)" : "Fast-Forward to Next Event"}</strong>
+            <span>${lang === "ms" ? "Atau teruskan memandu menggunakan stereng & pedal di atas." : "Or keep steering with the wheel & pedals above."}</span>
+          </div>
+          <span class="choice-cost">→</span>
+        </button>
+      `;
+      $("btnSkipDrive").addEventListener("click", () => {
+        drive.legProgress = 100;
+        drive.speed = 0;
+        state.phase = "encounter";
+        saveState();
+        renderPlayHUD();
+        renderCurrentPhase();
+      });
+    } else if (state.phase === "encounter") {
       // Alternate inspection on most legs
       if (state.passengerCursor < route.passengers.length) {
         state.phase = "inspection";
@@ -585,7 +662,10 @@
       finishRun(true);
       return;
     }
-    state.phase = "encounter";
+    drive.legProgress = 0;
+    drive.speed = 0;
+    window.SceneRenderer.resetRoad();
+    state.phase = "driving";
     saveState();
     renderPlayHUD();
     renderCurrentPhase();
@@ -810,6 +890,10 @@
     });
 
     $("btnStartRun").addEventListener("click", () => {
+      if (!window.SoundEngine.isEnabled()) {
+        const on = window.SoundEngine.toggle();
+        $("btnAudio").innerHTML = `${on ? "🔊" : "🔇"} <span>${on ? t("audioOn") : t("audioOff")}</span>`;
+      }
       window.SoundEngine.click();
       createNewRun(selectedRoute, selectedDiff);
     });
@@ -819,8 +903,8 @@
       if (!saved) return;
       state = saved;
       applyTheme(state.routeId);
-      window.SceneRenderer.setPace(state.pace);
-      window.SceneRenderer.setLights(state.lights);
+      window.SceneRenderer.setLights(state.lights || "low");
+      window.SceneRenderer.setPassengers((state.passengers || []).length);
       showScreen("screenPlay");
       renderPlayHUD();
       renderCurrentPhase();
@@ -895,27 +979,110 @@
       });
     });
 
-    // Pace & Lights
-    document.querySelectorAll("#paceGroup .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!state) return;
-        state.pace = btn.dataset.pace;
-        window.SceneRenderer.setPace(state.pace);
-        window.SoundEngine.setPace(state.pace);
-        renderPlayHUD();
-        saveState();
-      });
+    // Car Dashboard Switches (Malaysian RHD Center Console)
+    $("swLights").addEventListener("click", () => {
+      if (!state) return;
+      state.lights = state.lights === "fog" ? "low" : "fog";
+      window.SceneRenderer.setLights(state.lights);
+      window.SoundEngine.click();
+      renderPlayHUD();
+      saveState();
+    });
+    $("swWipers").addEventListener("click", () => {
+      drive.wipers = !drive.wipers;
+      window.SceneRenderer.setWipers(drive.wipers);
+      window.SoundEngine.click();
+      renderPlayHUD();
+    });
+    $("swCabin").addEventListener("click", () => {
+      drive.cabin = !drive.cabin;
+      window.SceneRenderer.setCabinLight(drive.cabin);
+      window.SoundEngine.click();
+      renderPlayHUD();
+    });
+    $("swMirror").addEventListener("click", () => {
+      drive.mirror = !drive.mirror;
+      window.SceneRenderer.setMirrorFocus(drive.mirror);
+      window.SoundEngine.click();
+      renderPlayHUD();
+    });
+    $("swHazard").addEventListener("click", () => {
+      drive.hazard = !drive.hazard;
+      window.SceneRenderer.setHazard(drive.hazard);
+      window.SoundEngine.click();
+      renderPlayHUD();
+    });
+    $("swHorn").addEventListener("click", () => {
+      window.SoundEngine.horn();
+    });
+    $("swAuto").addEventListener("click", () => {
+      drive.autoCruise = !drive.autoCruise;
+      window.SoundEngine.click();
+      renderPlayHUD();
     });
 
-    document.querySelectorAll("#lightGroup .seg-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!state) return;
-        state.lights = btn.dataset.light;
-        window.SceneRenderer.setLights(state.lights);
-        window.SoundEngine.click();
-        renderPlayHUD();
-        saveState();
-      });
+    // Holdable Pedals & Steering Buttons (Touch + Mouse)
+    function bindHold(el, prop) {
+      const down = (e) => { e.preventDefault(); drive[prop] = true; el.classList.add("pressed"); };
+      const up = () => { drive[prop] = false; el.classList.remove("pressed"); };
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointerleave", up);
+      el.addEventListener("pointercancel", up);
+    }
+    bindHold($("btnPedalGas"), "gas");
+    bindHold($("btnPedalBrake"), "brake");
+    bindHold($("btnSteerLeft"), "left");
+    bindHold($("btnSteerRight"), "right");
+
+    // Interactive Steering Wheel Drag
+    const wheelWrap = $("steeringWheelWrap");
+    let wheelDragging = false;
+    let wheelStartX = 0;
+    wheelWrap.addEventListener("pointerdown", (e) => {
+      wheelDragging = true;
+      wheelStartX = e.clientX;
+      wheelWrap.setPointerCapture(e.pointerId);
+    });
+    wheelWrap.addEventListener("pointermove", (e) => {
+      if (!wheelDragging) return;
+      const dx = e.clientX - wheelStartX;
+      drive.dragSteer = Math.max(-1, Math.min(1, dx / 55));
+    });
+    const endDrag = () => { wheelDragging = false; drive.dragSteer = 0; };
+    wheelWrap.addEventListener("pointerup", endDrag);
+    wheelWrap.addEventListener("pointercancel", endDrag);
+
+    // Keyboard WASD + Arrows + H (Horn)
+    window.addEventListener("keydown", (e) => {
+      if ($("screenPlay").classList.contains("hidden")) return;
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") { drive.gas = true; $("btnPedalGas").classList.add("pressed"); }
+      if (k === "s" || e.key === "ArrowDown") { drive.brake = true; $("btnPedalBrake").classList.add("pressed"); }
+      if (k === "a" || e.key === "ArrowLeft") { drive.left = true; $("btnSteerLeft").classList.add("pressed"); }
+      if (k === "d" || e.key === "ArrowRight") { drive.right = true; $("btnSteerRight").classList.add("pressed"); }
+      if (k === "h") window.SoundEngine.horn();
+    });
+    window.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") { drive.gas = false; $("btnPedalGas").classList.remove("pressed"); }
+      if (k === "s" || e.key === "ArrowDown") { drive.brake = false; $("btnPedalBrake").classList.remove("pressed"); }
+      if (k === "a" || e.key === "ArrowLeft") { drive.left = false; $("btnSteerLeft").classList.remove("pressed"); }
+      if (k === "d" || e.key === "ArrowRight") { drive.right = false; $("btnSteerRight").classList.remove("pressed"); }
+    });
+
+    // Obstacle collision handler from canvas
+    window.SceneRenderer.setObstacleHandler((kind) => {
+      if (!state || state.phase !== "driving") return;
+      const dmg = state.diffId === "beginner" ? 4 : state.diffId === "advanced" ? 9 : 6;
+      state.hull = clamp(state.hull - dmg, 0, 100);
+      window.SoundEngine.warn();
+      showToast(lang === "ms"
+        ? `Terlanggar ${kind === "branch" ? "dahan" : "lubang"}! -${dmg}% Enjin`
+        : `Hit road ${kind}! -${dmg}% Engine`);
+      renderPlayHUD();
+      if (state.hull <= 0) finishRun(false);
     });
 
     // Malaysian FM Radio Controls
@@ -980,9 +1147,75 @@
     $("btnContinueRun").classList.toggle("hidden", !saved || saved.ended);
   }
 
+  // Real-time Car Driving Loop (60fps)
+  let lastDriveTs = performance.now();
+  function driveLoop(now) {
+    const dt = Math.min(0.05, (now - lastDriveTs) / 1000);
+    lastDriveTs = now;
+
+    if (state && !$("screenPlay").classList.contains("hidden") && state.phase === "driving") {
+      const targetGas = drive.gas || drive.autoCruise;
+      if (drive.brake) {
+        drive.speed = Math.max(0, drive.speed - 95 * dt);
+      } else if (targetGas) {
+        const maxSpd = drive.autoCruise ? 68 : 96;
+        drive.speed = Math.min(maxSpd, drive.speed + 48 * dt);
+      } else {
+        drive.speed = Math.max(0, drive.speed - 28 * dt);
+      }
+
+      // Compute steering input
+      let desiredSteer = drive.dragSteer;
+      if (drive.left) desiredSteer = -1;
+      else if (drive.right) desiredSteer = 1;
+      else if (drive.autoCruise && Math.abs(desiredSteer) < 0.05) {
+        // Gentle lane-keeping assist in Auto mode
+        desiredSteer = Math.max(-0.55, Math.min(0.55, -window.SceneRenderer.getCarX() * 0.9));
+      }
+
+      drive.steerVal += (desiredSteer - drive.steerVal) * Math.min(1, dt * 10);
+      window.SceneRenderer.setDriveInput(drive.speed, drive.steerVal);
+      window.SoundEngine.setPace(drive.speed > 70 ? "fast" : drive.speed > 20 ? "steady" : "slow");
+
+      // Rotate SVG steering wheel smoothly (-110deg..+110deg)
+      const deg = Math.round(drive.steerVal * 110);
+      $("steeringWheel").style.transform = `rotate(${deg}deg)`;
+      $("valSpeed").textContent = String(Math.round(drive.speed));
+      $("valGear").textContent = drive.speed > 2 ? "D" : "N";
+
+      // Advance leg progress while driving
+      if (drive.speed > 4) {
+        drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / 6.5) * dt);
+        $("barDrive").style.width = `${Math.round(drive.legProgress)}%`;
+        $("drivePct").textContent = `${Math.round(drive.legProgress)}%`;
+        $("driveStatusText").textContent = lang === "ms"
+          ? `Memandu ${Math.round(drive.speed)} km/j · Elak lubang di hadapan`
+          : `Cruising ${Math.round(drive.speed)} km/h · Dodge hazards ahead`;
+
+        if (drive.legProgress >= 100) {
+          drive.speed = 0;
+          window.SceneRenderer.setDriveInput(0, 0);
+          state.score += 40;
+          state.phase = "encounter";
+          saveState();
+          renderPlayHUD();
+          renderCurrentPhase();
+        }
+      }
+    } else {
+      drive.speed = Math.max(0, drive.speed - 90 * dt);
+      window.SceneRenderer.setDriveInput(drive.speed, 0);
+      if ($("valSpeed")) $("valSpeed").textContent = String(Math.round(drive.speed));
+      if ($("valGear")) $("valGear").textContent = "P";
+    }
+
+    requestAnimationFrame(driveLoop);
+  }
+
   initSupportQR();
   bindEvents();
   applyI18n();
   checkResumeButton();
   updateA2hsBar();
+  requestAnimationFrame(driveLoop);
 })();
