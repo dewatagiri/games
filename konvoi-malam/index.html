@@ -218,6 +218,11 @@
                 <span class="sw-ico">🌧️</span>
                 <span class="sw-lbl" data-i18n="swWipers">Pengelap</span>
               </button>
+              <button class="car-sw" id="swPassengers" title="Lihat Penumpang di Belakang (P)">
+                <span class="sw-kbd">P</span>
+                <span class="sw-ico">👀</span>
+                <span class="sw-lbl" data-i18n="swPassengers">Penumpang</span>
+              </button>
               <button class="car-sw" id="swHazard" title="Hazard Lights (X)">
                 <span class="sw-kbd">X</span>
                 <span class="sw-ico">⚠️</span>
@@ -226,33 +231,22 @@
             </div>
           </div>
 
-          <!-- RIGHT / DRIVER SIDE (Malaysian RHD): Instrument Cluster + Steering Wheel + Pedals -->
+          <!-- RIGHT / DRIVER SIDE (Malaysian RHD): Compact Indicator Box + Steering Wheel + Pedals -->
           <div class="dash-driver">
-            <!-- Instrument Cluster -->
-            <div class="cluster-bar">
-              <div class="speedo-box">
-                <span class="speedo-num" id="valSpeed">0</span>
-                <span class="speedo-unit">km/j</span>
-                <span class="gear-badge" id="valGear">D</span>
+            <!-- Slim Compact Indicator Strip (moves steering wheel higher!) -->
+            <div class="cluster-compact">
+              <div class="compact-speed">
+                <strong id="valSpeed">0</strong><span>km/j</span>
+                <em class="gear-badge" id="valGear">D</em>
               </div>
-              <div class="cluster-gauges">
-                <div class="mini-gauge">
-                  <div class="mini-head"><span>⛽ <span data-i18n="fuel">Minyak</span></span><strong id="valFuel">100%</strong></div>
-                  <div class="bar-track"><div class="bar-fill bar-fuel" id="barFuel"></div></div>
-                </div>
-                <div class="mini-gauge">
-                  <div class="mini-head"><span>🔧 <span data-i18n="integrity">Enjin</span></span><strong id="valHull">100%</strong></div>
-                  <div class="bar-track"><div class="bar-fill bar-hull" id="barHull"></div></div>
-                </div>
-                <div class="mini-gauge">
-                  <div class="mini-head"><span>🧭 <span data-i18n="composure">Tenang</span></span><strong id="valSanity">100%</strong></div>
-                  <div class="bar-track"><div class="bar-fill bar-sanity" id="barSanity"></div></div>
-                </div>
+              <div class="compact-pills">
+                <span class="ind-pill" title="Minyak">⛽ <strong id="valFuel">100%</strong></span>
+                <span class="ind-pill" title="Enjin">🔧 <strong id="valHull">100%</strong></span>
+                <span class="ind-pill" title="Tenang">🧭 <strong id="valSanity">100%</strong></span>
+                <span class="ind-pill ind-cash" title="Tunai"><strong id="valMoney">RM 240</strong></span>
               </div>
-              <div class="cluster-cash">
-                <strong id="valMoney">RM 240</strong>
-                <span id="valDiffBadge">SEDERHANA</span>
-                <span id="valScore">0 pts</span>
+              <div class="compact-meta">
+                <span id="valDiffBadge">SEDERHANA</span> · <span id="valScore">0 pts</span>
               </div>
             </div>
 
@@ -412,6 +406,21 @@
       </div>
       <div class="cta-row">
         <button class="btn-secondary btn-block" data-close="modalLegal" data-i18n="closeBtn">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CABIN PASSENGER & GHOST INSPECTOR -->
+  <div class="modal-backdrop hidden" id="modalPassengers" role="dialog" aria-modal="true" aria-labelledby="modalPassengersTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2 id="modalPassengersTitle" data-i18n="cabinInspectTitle">👀 Pandangan Kabin Belakang</h2>
+        <button class="icon-close" data-close="modalPassengers" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-intro" id="cabinInspectIntro"></p>
+      <div class="cabin-seats-grid" id="cabinSeatsGrid"></div>
+      <div class="cta-row">
+        <button class="btn-secondary btn-block" data-close="modalPassengers" data-i18n="closeBtn">Tutup</button>
       </div>
     </div>
   </div>

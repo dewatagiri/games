@@ -142,6 +142,7 @@
       stationId: "era",
       items: diffId === "beginner" ? { kopi: 1 } : {},
       passengers: [],
+      cabinGhost: null, // random stowaway ghost in back seat!
       anomaliesAvoided: 0,
       anomaliesBoarded: 0,
       encounterCursor: 0,
@@ -165,6 +166,7 @@
     window.SceneRenderer.setHazard(drive.hazard);
 
     applyTheme(routeId);
+    maybeSpawnCabinGhost();
     saveState();
     showScreen("screenPlay");
     renderPlayHUD();
@@ -181,11 +183,11 @@
     const stop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
 
     $("valFuel").textContent = `${state.fuel}%`;
-    $("barFuel").style.width = `${state.fuel}%`;
     $("valHull").textContent = `${state.hull}%`;
-    $("barHull").style.width = `${state.hull}%`;
     $("valSanity").textContent = `${state.sanity}%`;
-    $("barSanity").style.width = `${state.sanity}%`;
+    $("valFuel").parentElement.classList.toggle("low", state.fuel <= 25);
+    $("valHull").parentElement.classList.toggle("low", state.hull <= 30);
+    $("valSanity").parentElement.classList.toggle("low", state.sanity <= 30);
     $("valMoney").textContent = `RM ${state.money}`;
     $("valDiffBadge").textContent = loc(diff.label);
     $("valScore").textContent = `${Math.round(state.score * diff.scoreMult)} pts`;
@@ -213,7 +215,8 @@
     $("swHazard").classList.toggle("active", drive.hazard);
     $("swAuto").classList.toggle("active", drive.autoCruise);
     if ($("swRadio")) $("swRadio").classList.toggle("active", window.SoundEngine.isRadioOn());
-    window.SceneRenderer.setPassengers(state.passengers.length);
+    if ($("swPassengers")) $("swPassengers").classList.toggle("alert-pulse", Boolean(state.cabinGhost));
+    window.SceneRenderer.setPassengers(state.passengers.length + (state.cabinGhost ? 1 : 0));
 
     // FM Radio UI
     renderFmRadio();
@@ -729,6 +732,102 @@
     renderCurrentPhase();
   }
 
+  function maybeSpawnCabinGhost() {
+    if (!state || state.cabinGhost) return;
+    const chance = state.diffId === "advanced" ? 0.55 : state.diffId === "beginner" ? 0.35 : 0.45;
+    if (Math.random() > chance) return;
+    const ghosts = [
+      {
+        name: lang === "ms" ? "Bayang Tanpa Wajah (Kerusi Belakang)" : "Faceless Silhouette (Back Row)",
+        sign: {
+          ms: "Tiada dalam senarai penumpang! Cermin berwap sejuk & jamnya terhenti 02:14.",
+          en: "Not on the manifest! Glass frosts over around them & watch is frozen at 02:14."
+        }
+      },
+      {
+        name: lang === "ms" ? "Wanita Berkebaya Basah" : "Woman in Soaking Kebaya",
+        sign: {
+          ms: "Menitiskan air sungai di lantai kabin dan merenung tepat ke cermin pandang belakang.",
+          en: "Dripping cold river water onto the cabin floor, staring straight into your rearview mirror."
+        }
+      },
+      {
+        name: lang === "ms" ? "Penumpang Ketujuh (Tiket 1977)" : "Unlisted Rider (1977 Ticket)",
+        sign: {
+          ms: "Kaki tidak menyentuh lantai. Jika dibiarkan, Tenang anda akan menyusut semasa memandu!",
+          en: "Feet don't touch the floor. Leaving them in back drains Composure while driving!"
+        }
+      }
+    ];
+    state.cabinGhost = ghosts[Math.floor(Math.random() * ghosts.length)];
+    showToast(lang === "ms"
+      ? "👻 Sesuatu terasa pelik di belakang... tekan 👀 Penumpang (P) untuk periksa!"
+      : "👻 Something feels off in the back... tap 👀 Passengers (P) to check!");
+  }
+
+  function openPassengerInspector() {
+    if (!state) return;
+    const totalShown = state.passengers.length + (state.cabinGhost ? 1 : 0);
+    $("cabinInspectIntro").textContent = lang === "ms"
+      ? `Rekod tiket: ${state.passengers.length} penumpang sah · Kelihatan di kabin: ${totalShown} orang. Periksa kerusi belakang jika ada 'penumpang' tidak diundang!`
+      : `Ticket log: ${state.passengers.length} valid riders · Spotted in cabin: ${totalShown}. Check the back seats for uninvited ghosts!`;
+
+    const cards = [];
+    state.passengers.forEach((p, idx) => {
+      cards.push(`
+        <div class="seat-card">
+          <div class="seat-top"><span>${lang === "ms" ? `KERUSI ${idx + 1}` : `SEAT ${idx + 1}`}</span><span>${p.ticket}</span></div>
+          <div class="seat-avatar">🧑</div>
+          <strong>${p.name}</strong>
+          <p class="seat-note">${lang === "ms" ? `Penumpang sah menuju ${p.dest || "destinasi"}. Duduk tenang.` : `Genuine passenger heading to ${p.dest || "stop"}. Resting calmly.`}</p>
+        </div>
+      `);
+    });
+
+    if (state.cabinGhost) {
+      cards.push(`
+        <div class="seat-card ghost-alert">
+          <div class="seat-top"><span>⚠️ ${lang === "ms" ? "KERUSI BELAKANG" : "BACK SEAT"}</span><span>02:14</span></div>
+          <div class="seat-avatar">👻</div>
+          <strong>${state.cabinGhost.name}</strong>
+          <p class="seat-note">${loc(state.cabinGhost.sign)}</p>
+          <button class="btn-danger btn-block" id="btnBanishGhost">🔦 ${lang === "ms" ? "Nyalakan Lampu Kabin & Halau" : "Flash Cabin Light & Banish"}</button>
+        </div>
+      `);
+    }
+
+    if (!cards.length) {
+      cards.push(`
+        <div class="seat-card">
+          <div class="seat-avatar">💺</div>
+          <strong>${lang === "ms" ? "Kabin Kosong" : "Empty Cabin"}</strong>
+          <p class="seat-note">${lang === "ms" ? "Tiada penumpang di belakang buat masa ini. Semua kerusi selamat." : "No one in the back seats right now. All clear."}</p>
+        </div>
+      `);
+    }
+
+    $("cabinSeatsGrid").innerHTML = cards.join("");
+    const banishBtn = $("btnBanishGhost");
+    if (banishBtn) {
+      banishBtn.addEventListener("click", () => {
+        drive.cabin = true;
+        window.SceneRenderer.setCabinLight(true);
+        state.cabinGhost = null;
+        state.anomaliesAvoided += 1;
+        state.score += 180;
+        state.sanity = clamp(state.sanity + 8, 0, 100);
+        window.SoundEngine.good();
+        saveState();
+        renderPlayHUD();
+        closeModal("modalPassengers");
+        showToast(lang === "ms"
+          ? "✨ Lampu kabin menyala terang! Lembaga itu lenyap (+180 pts, +8 🧭)."
+          : "✨ Bright cabin light banished the ghost! (+180 pts, +8 🧭).");
+      });
+    }
+    openModal("modalPassengers");
+  }
+
   function advanceLeg() {
     const route = DATA.routes[state.routeId];
     state.legIndex += 1;
@@ -740,6 +839,7 @@
     drive.speed = 0;
     window.SceneRenderer.resetRoad();
     state.phase = "driving";
+    maybeSpawnCabinGhost();
     saveState();
     renderPlayHUD();
     renderCurrentPhase();
@@ -1040,7 +1140,7 @@
     // Escape key closes open modals
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        ["modalAccount", "modalCodex", "modalHow", "modalInstall", "modalLegal"].forEach(closeModal);
+        ["modalAccount", "modalCodex", "modalHow", "modalInstall", "modalLegal", "modalPassengers"].forEach(closeModal);
       }
     });
 
@@ -1100,6 +1200,11 @@
       window.SoundEngine.toggleRadio();
       renderPlayHUD();
     });
+    $("swPassengers").addEventListener("click", () => {
+      if (!state) return;
+      window.SoundEngine.click();
+      openPassengerInspector();
+    });
 
     // Holdable Pedals & Steering Buttons (Touch + Mouse with pointer capture so finger wobble won't release!)
     function bindHold(el, prop) {
@@ -1156,6 +1261,7 @@
       if (k === "r") $("swRadio").click();
       if (k === "h") window.SoundEngine.horn();
       if (k === "v") $("swWipers").click();
+      if (k === "p") $("swPassengers").click();
       if (k === "x") $("swHazard").click();
     });
     window.addEventListener("keyup", (e) => {
