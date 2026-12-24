@@ -20,6 +20,9 @@
     right: false,
     dragSteer: 0,
     autoCruise: false,
+    cruiseSpeed: null, // set on long-press release of Minyak; cleared on double-tap or brake
+    gasDownAt: 0,
+    lastGasTapAt: 0,
     wipers: true,
     cabin: false,
     mirror: false,
@@ -157,6 +160,7 @@
     drive.steerVal = 0;
     drive.legProgress = 0;
     drive.autoCruise = false;
+    drive.cruiseSpeed = null;
     window.SceneRenderer.resetRoad();
     window.SceneRenderer.setPassengers(0);
     window.SceneRenderer.setLights(state.lights);
@@ -841,6 +845,7 @@
     }
     drive.legProgress = 0;
     drive.speed = 0;
+    drive.cruiseSpeed = null;
     window.SceneRenderer.resetRoad();
     state.phase = "driving";
     maybeSpawnCabinGhost();
@@ -1232,17 +1237,52 @@
       openPassengerInspector();
     });
 
-    // Holdable Pedals & Steering Buttons (Touch + Mouse with pointer capture so finger wobble won't release!)
+    // Holdable Pedals & Steering Buttons (with Long-Press Speed Hold + Double-Tap Takeover on Minyak!)
     function bindHold(el, prop) {
       const down = (e) => {
         e.preventDefault();
+        if (prop === "gas") {
+          const now = performance.now();
+          // Double-tap Minyak (< 360ms) cancels speed hold / auto so driver takes over & slows down
+          if (now - drive.lastGasTapAt < 360 && (drive.cruiseSpeed !== null || drive.autoCruise)) {
+            drive.cruiseSpeed = null;
+            drive.autoCruise = false;
+            drive.gas = false;
+            drive.lastGasTapAt = 0;
+            el.classList.remove("locked", "pressed");
+            $("swAuto").classList.remove("active");
+            showToast(lang === "ms"
+              ? "🦶 Kawalan manual diambil alih — kelajuan menurun."
+              : "🦶 Manual takeover — vehicle slowing down.");
+            return;
+          }
+          drive.lastGasTapAt = now;
+          drive.gasDownAt = now;
+        }
+        if (prop === "brake" && drive.cruiseSpeed !== null) {
+          drive.cruiseSpeed = null;
+          $("btnPedalGas").classList.remove("locked");
+        }
         drive[prop] = true;
         el.classList.add("pressed");
         if (el.setPointerCapture && e.pointerId != null) {
           try { el.setPointerCapture(e.pointerId); } catch {}
         }
       };
-      const up = () => { drive[prop] = false; el.classList.remove("pressed"); };
+      const up = () => {
+        if (prop === "gas" && drive.gas) {
+          const heldMs = performance.now() - drive.gasDownAt;
+          if (heldMs >= 420 && drive.speed >= 12) {
+            drive.cruiseSpeed = Math.round(drive.speed);
+            el.classList.add("locked");
+            showToast(lang === "ms"
+              ? `🔒 Kelajuan dikunci pada ${drive.cruiseSpeed} km/j (Tekan 2× Minyak atau Brek untuk perlahan)`
+              : `🔒 Speed held at ${drive.cruiseSpeed} km/h (Double-tap Gas or Brake to slow down)`);
+          }
+        }
+        drive[prop] = false;
+        el.classList.remove("pressed");
+      };
       el.addEventListener("pointerdown", down);
       el.addEventListener("pointerup", up);
       el.addEventListener("pointercancel", up);
@@ -1383,12 +1423,17 @@
     lastDriveTs = now;
 
     if (state && !$("screenPlay").classList.contains("hidden") && state.phase === "driving") {
-      const targetGas = drive.gas || drive.autoCruise;
       if (drive.brake) {
+        drive.cruiseSpeed = null;
+        $("btnPedalGas").classList.remove("locked");
         drive.speed = Math.max(0, drive.speed - 95 * dt);
-      } else if (targetGas) {
-        const maxSpd = drive.autoCruise ? 68 : 96;
-        drive.speed = Math.min(maxSpd, drive.speed + 48 * dt);
+      } else if (drive.gas) {
+        drive.speed = Math.min(98, drive.speed + 48 * dt);
+      } else if (drive.cruiseSpeed !== null) {
+        // Hold speed steady at the last long-press release speed!
+        drive.speed += (drive.cruiseSpeed - drive.speed) * Math.min(1, dt * 6);
+      } else if (drive.autoCruise) {
+        drive.speed = Math.min(68, drive.speed + 42 * dt);
       } else {
         drive.speed = Math.max(0, drive.speed - 28 * dt);
       }
@@ -1432,7 +1477,8 @@
         if (drive.legProgress >= 100) {
           drive.speed = 0;
           drive.gas = false;
-          $("btnPedalGas").classList.remove("pressed");
+          drive.cruiseSpeed = null;
+          $("btnPedalGas").classList.remove("pressed", "locked");
           window.SceneRenderer.setDriveInput(0, 0);
           state.score += 40;
           state.phase = "encounter";

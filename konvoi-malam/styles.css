@@ -1739,6 +1739,12 @@ html[data-theme="karak"] .car-dashboard {
   border-color: var(--accent);
 }
 
+.pedal-gas.locked {
+  background: linear-gradient(180deg, rgba(75, 227, 181, 0.35), rgba(22, 110, 86, 0.62));
+  border-color: var(--good);
+  box-shadow: 0 0 16px rgba(75, 227, 181, 0.38);
+}
+
 .pedal-btn:active,
 .pedal-btn.pressed {
   transform: translateY(3px) scale(0.97);
