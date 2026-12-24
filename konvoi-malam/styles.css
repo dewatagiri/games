@@ -938,6 +938,24 @@ body {
   margin-bottom: 0;
 }
 
+.mini-mute-btn {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mini-mute-btn.muted,
+.mini-mute-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .radio-slider {
   width: 100%;
   accent-color: var(--accent);

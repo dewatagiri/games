@@ -192,9 +192,13 @@
     $("valDiffBadge").textContent = loc(diff.label);
     $("valScore").textContent = `${Math.round(state.score * diff.scoreMult)} pts`;
 
+    const fromStop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
+    const toStop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
+    const liveKm = Math.round(fromStop.km + (toStop.km - fromStop.km) * (drive.legProgress / 100));
+
     const activeStation = DATA.fmStations.find((st) => st.id === (state.stationId || "era")) || DATA.fmStations[0];
     $("teleLeg").textContent = `${Math.min(state.legIndex + 1, route.stops.length)} / ${route.stops.length}`;
-    $("teleDist").textContent = `${stop.km} / ${route.totalKm} km`;
+    $("teleDist").textContent = `${liveKm} / ${route.totalKm} km`;
     $("teleWeather").textContent = loc(stop.weather);
     $("teleRadio").textContent = window.SoundEngine.isRadioOn() ? activeStation.name : `${activeStation.freq} OFF`;
 
@@ -843,6 +847,7 @@
     saveState();
     renderPlayHUD();
     renderCurrentPhase();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function finishRun(victory) {
@@ -1096,7 +1101,28 @@
 
     $("btnAudio").addEventListener("click", () => {
       const on = window.SoundEngine.toggle();
-      $("btnAudio").innerHTML = `${on ? "🔊" : "🔇"} <span>${on ? t("audioOn") : t("audioOff")}</span>`;
+      syncOutsideAudioUI(on ? Math.round(window.SoundEngine.getAmbientVolume() * 100) : 0);
+    });
+
+    function syncOutsideAudioUI(pct) {
+      const slider = $("outsideVolSlider");
+      const muteBtn = $("btnMuteOutside");
+      if (slider) slider.value = String(pct);
+      if (muteBtn) muteBtn.classList.toggle("muted", pct === 0);
+      $("btnAudio").innerHTML = `${pct > 0 ? "🔊" : "🔇"} <span>${pct > 0 ? `${t("audioOn")} (${pct}%)` : "Luar 0%"}</span>`;
+    }
+
+    $("outsideVolSlider").addEventListener("input", (e) => {
+      const pct = Number(e.target.value);
+      window.SoundEngine.setAmbientVolume(pct / 100);
+      syncOutsideAudioUI(pct);
+    });
+
+    $("btnMuteOutside").addEventListener("click", () => {
+      const cur = Math.round(window.SoundEngine.getAmbientVolume() * 100);
+      const next = cur > 0 ? 0 : 55;
+      window.SoundEngine.setAmbientVolume(next / 100);
+      syncOutsideAudioUI(next);
     });
 
     $("btnCodex").addEventListener("click", () => openModal("modalCodex"));
@@ -1386,14 +1412,22 @@
       $("valSpeed").textContent = String(Math.round(drive.speed));
       $("valGear").textContent = drive.speed > 2 ? "D" : "N";
 
-      // Advance leg progress while driving (~20-25s of real steering per leg)
+      // Advance live km odometer smoothly from Stop A to Stop B!
       if (drive.speed > 4) {
-        drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / 22) * dt);
+        const route = DATA.routes[state.routeId];
+        const fromStop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
+        const toStop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
+        const legKm = Math.max(20, toStop.km - fromStop.km);
+        // Scale real driving feel: ~18–26s per leg at 65–95 km/h
+        drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / (legKm * 0.42)) * dt * 1.4);
+        const curKm = Math.round(fromStop.km + (toStop.km - fromStop.km) * (drive.legProgress / 100));
+
+        $("teleDist").textContent = `${curKm} / ${route.totalKm} km`;
         $("barDrive").style.width = `${Math.round(drive.legProgress)}%`;
-        $("drivePct").textContent = `${Math.round(drive.legProgress)}%`;
+        $("drivePct").textContent = `${curKm} / ${toStop.km} km`;
         $("driveStatusText").textContent = lang === "ms"
-          ? `Memandu ${Math.round(drive.speed)} km/j · Elak lubang di hadapan`
-          : `Cruising ${Math.round(drive.speed)} km/h · Dodge hazards ahead`;
+          ? `${fromStop.name} → ${toStop.name} · ${Math.round(drive.speed)} km/j`
+          : `${fromStop.name} → ${toStop.name} · ${Math.round(drive.speed)} km/h`;
 
         if (drive.legProgress >= 100) {
           drive.speed = 0;
@@ -1406,8 +1440,8 @@
           renderPlayHUD();
           renderCurrentPhase();
           showToast(lang === "ms"
-            ? "⚠️ Kejadian di laluan! Pilih tindakan di bawah untuk terus memandu."
-            : "⚠️ Road event ahead! Pick an action below to continue driving.");
+            ? `📍 Tiba di ${toStop.name}! Pilih tindakan di bawah untuk teruskan.`
+            : `📍 Arrived at ${toStop.name}! Pick an action below to continue.`);
           $("eventCard").scrollIntoView({ behavior: "smooth", block: "center" });
         }
       }

@@ -1,6 +1,7 @@
 window.SoundEngine = (function () {
   let ctx = null;
   let ambientEnabled = false;
+  let ambientVol = 0.55; // 0..1 independent of FM Radio!
   let masterGain = null;
   let ambientGain = null;
   let rainNode = null;
@@ -189,14 +190,31 @@ window.SoundEngine = (function () {
       init();
       if (!ctx) return false;
       ambientEnabled = !ambientEnabled;
-      ambientGain.gain.setTargetAtTime(ambientEnabled ? 0.52 : 0.0, ctx.currentTime, 0.15);
-      if (ambientEnabled) {
+      const target = ambientEnabled ? ambientVol : 0.0;
+      ambientGain.gain.setTargetAtTime(target, ctx.currentTime, 0.12);
+      if (ambientEnabled && ambientVol > 0) {
         this.click();
         scheduleAmbientChime();
       } else {
         clearTimeout(chimeTimer);
       }
       return ambientEnabled;
+    },
+    setAmbientVolume(v) {
+      ambientVol = Math.max(0, Math.min(1, Number(v)));
+      ambientEnabled = ambientVol > 0;
+      if (ctx && ambientGain) {
+        ambientGain.gain.setTargetAtTime(ambientVol, ctx.currentTime, 0.08);
+      }
+      if (ambientEnabled) {
+        scheduleAmbientChime();
+      } else {
+        clearTimeout(chimeTimer);
+      }
+      return ambientVol;
+    },
+    getAmbientVolume() {
+      return ambientEnabled ? ambientVol : 0;
     },
     isEnabled() {
       return ambientEnabled;

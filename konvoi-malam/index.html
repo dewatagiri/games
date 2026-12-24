@@ -31,7 +31,7 @@
 
       <div class="topbar-actions">
         <button class="pill-btn" id="btnLang" title="Toggle Bahasa Melayu / English">BM</button>
-        <button class="pill-btn" id="btnAudio" title="Toggle Soundscape">🔇 <span data-i18n="audioOff">Bunyi</span></button>
+        <button class="pill-btn" id="btnAudio" title="Toggle Outside Sound (Rain / Engine / Eerie Music)">🔇 <span data-i18n="audioOff">Bunyi Luar</span></button>
         <button class="pill-btn" id="btnCodex" title="Field Codex">📖 <span data-i18n="codex">Catatan</span></button>
         <button class="pill-btn accent-pill" id="btnAccount" title="Account & Support QR">💳 <span data-i18n="account">Akaun / QR</span></button>
       </div>
@@ -175,8 +175,13 @@
               </div>
               <div class="fm-presets" id="fmPresets"></div>
               <div class="fm-vol-row">
-                <span class="ctrl-label">🔊 <span data-i18n="radioVol">Bunyi</span></span>
-                <input type="range" id="radioVolSlider" min="0" max="100" step="5" value="65" class="radio-slider" aria-label="FM Radio volume" />
+                <span class="ctrl-label">📻 <span data-i18n="radioVol">Radio</span></span>
+                <input type="range" id="radioVolSlider" min="0" max="100" step="5" value="70" class="radio-slider" aria-label="FM Radio volume" />
+              </div>
+              <div class="fm-vol-row">
+                <span class="ctrl-label">🌧️ <span data-i18n="outsideVol">Luar</span></span>
+                <input type="range" id="outsideVolSlider" min="0" max="100" step="5" value="55" class="radio-slider" aria-label="Outside sound volume" />
+                <button class="mini-mute-btn" id="btnMuteOutside" title="Turn outside sound to 0%">0%</button>
               </div>
               <p class="radio-readout" id="radioReadout">Tekan mana-mana stesen FM untuk mula mendengar siaran &amp; amaran laluan.</p>
             </div>
