@@ -1101,14 +1101,21 @@
       renderPlayHUD();
     });
 
-    // Holdable Pedals & Steering Buttons (Touch + Mouse)
+    // Holdable Pedals & Steering Buttons (Touch + Mouse with pointer capture so finger wobble won't release!)
     function bindHold(el, prop) {
-      const down = (e) => { e.preventDefault(); drive[prop] = true; el.classList.add("pressed"); };
+      const down = (e) => {
+        e.preventDefault();
+        drive[prop] = true;
+        el.classList.add("pressed");
+        if (el.setPointerCapture && e.pointerId != null) {
+          try { el.setPointerCapture(e.pointerId); } catch {}
+        }
+      };
       const up = () => { drive[prop] = false; el.classList.remove("pressed"); };
       el.addEventListener("pointerdown", down);
       el.addEventListener("pointerup", up);
-      el.addEventListener("pointerleave", up);
       el.addEventListener("pointercancel", up);
+      el.addEventListener("lostpointercapture", up);
     }
     bindHold($("btnPedalGas"), "gas");
     bindHold($("btnPedalBrake"), "brake");
@@ -1273,9 +1280,9 @@
       $("valSpeed").textContent = String(Math.round(drive.speed));
       $("valGear").textContent = drive.speed > 2 ? "D" : "N";
 
-      // Advance leg progress while driving
+      // Advance leg progress while driving (~20-25s of real steering per leg)
       if (drive.speed > 4) {
-        drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / 6.5) * dt);
+        drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / 22) * dt);
         $("barDrive").style.width = `${Math.round(drive.legProgress)}%`;
         $("drivePct").textContent = `${Math.round(drive.legProgress)}%`;
         $("driveStatusText").textContent = lang === "ms"
@@ -1284,12 +1291,18 @@
 
         if (drive.legProgress >= 100) {
           drive.speed = 0;
+          drive.gas = false;
+          $("btnPedalGas").classList.remove("pressed");
           window.SceneRenderer.setDriveInput(0, 0);
           state.score += 40;
           state.phase = "encounter";
           saveState();
           renderPlayHUD();
           renderCurrentPhase();
+          showToast(lang === "ms"
+            ? "⚠️ Kejadian di laluan! Pilih tindakan di bawah untuk terus memandu."
+            : "⚠️ Road event ahead! Pick an action below to continue driving.");
+          $("eventCard").scrollIntoView({ behavior: "smooth", block: "center" });
         }
       }
     } else {
@@ -1297,6 +1310,11 @@
       window.SceneRenderer.setDriveInput(drive.speed, 0);
       if ($("valSpeed")) $("valSpeed").textContent = String(Math.round(drive.speed));
       if ($("valGear")) $("valGear").textContent = "P";
+      if (state && !$("screenPlay").classList.contains("hidden") && state.phase !== "driving") {
+        $("driveStatusText").textContent = lang === "ms"
+          ? "⏸️ Berhenti seketika — pilih tindakan pada kad kejadian di bawah ↓"
+          : "⏸️ Paused at checkpoint — choose an action on the event card below ↓";
+      }
     }
 
     requestAnimationFrame(driveLoop);
