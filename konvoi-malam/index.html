@@ -347,11 +347,13 @@
 
         <!-- Split Workspace Below Dashboard: Active Encounter / Vetting / Pit Stop + Supplies & Manifest -->
         <div class="play-grid">
-          <!-- Main Narrative / Deduction / Pit Stop Card -->
+          <!-- Main Narrative / Deduction / Pit Stop Card (auto-elevates into a centered Checkpoint Popup when arriving at a stop!) -->
+          <div class="checkpoint-backdrop hidden" id="checkpointBackdrop"></div>
           <div class="event-card" id="eventCard">
             <div class="event-meta">
               <span class="event-tag" id="eventTag">MEMANDU</span>
               <span class="event-loc" id="eventLoc">Kota Kinabalu → Kundasang</span>
+              <button class="btn-skip-stop hidden" id="btnSkipStop" title="Langkau hentian &amp; terus memandu">⏩ <span data-i18n="skipStopBtn">Terus Memandu</span></button>
             </div>
             <h2 class="event-title" id="eventTitle">Memulakan Enjin...</h2>
             <p class="event-body" id="eventBody"></p>

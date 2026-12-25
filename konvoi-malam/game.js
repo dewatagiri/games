@@ -123,6 +123,10 @@
       $(id).classList.toggle("hidden", id !== screenId);
     });
     const isPlay = screenId === "screenPlay";
+    if (!isPlay) {
+      if ($("checkpointBackdrop")) $("checkpointBackdrop").classList.add("hidden");
+      if ($("eventCard")) $("eventCard").classList.remove("checkpoint-popup");
+    }
     $("telemetryStrip").classList.toggle("hidden", !isPlay);
     if ($("btnStagePassengers")) $("btnStagePassengers").classList.toggle("hidden", !isPlay);
     const stageWrap = document.querySelector(".stage-wrap");
@@ -483,6 +487,14 @@
     const diff = DATA.difficulties[state.diffId];
     const fromStop = route.stops[state.legIndex];
     const toStop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
+
+    const isCheckpoint = state.phase !== "driving";
+    $("eventCard").classList.toggle("checkpoint-popup", isCheckpoint);
+    if ($("checkpointBackdrop")) $("checkpointBackdrop").classList.toggle("hidden", !isCheckpoint);
+    if ($("btnSkipStop")) {
+      $("btnSkipStop").classList.toggle("hidden", !isCheckpoint);
+      $("btnSkipStop").innerHTML = lang === "ms" ? "⏩ Terus Memandu" : "⏩ Skip Stop &amp; Drive";
+    }
 
     $("eventLoc").textContent = `${fromStop.name} → ${toStop.name}`;
     $("dossierBox").classList.add("hidden");
@@ -1611,6 +1623,14 @@
       advanceAfterOutcome();
     });
 
+    if ($("btnSkipStop")) {
+      $("btnSkipStop").addEventListener("click", () => {
+        if (!state || state.phase === "driving") return;
+        window.SoundEngine.click();
+        advanceLeg();
+      });
+    }
+
     $("btnPlayAgain").addEventListener("click", () => {
       showScreen("screenTitle");
       checkResumeButton();
@@ -1698,9 +1718,9 @@
       $("driveProgressWrap").classList.remove("paused-prompt");
 
       if (drive.speed > 4) {
-        const legKm = Math.max(20, toStop.km - fromStop.km);
-        // Scale real driving feel: ~18–26s per leg at 65–95 km/h
-        drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / (legKm * 0.42)) * dt * 1.4);
+        const legKm = Math.max(28, toStop.km - fromStop.km);
+        // Smooth highway cruise feel: ~32–44s per leg at 65–95 km/h
+        drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / (legKm * 0.72)) * dt * 1.15);
         const curKm = Math.round(fromStop.km + (toStop.km - fromStop.km) * (drive.legProgress / 100));
 
         $("teleDist").textContent = `${curKm} / ${route.totalKm} km`;

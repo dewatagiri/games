@@ -1894,6 +1894,47 @@ html[data-theme="karak"] .car-dashboard {
   background: rgba(229, 169, 76, 0.12);
 }
 
+/* Checkpoint Popup Overlay (unmissable when arriving at a stop so vehicle never feels stuck!) */
+.checkpoint-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 6, 0.68);
+  backdrop-filter: blur(5px);
+  z-index: 48;
+}
+
+.event-card.checkpoint-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(640px, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  z-index: 50;
+  border: 2px solid var(--accent);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(229, 169, 76, 0.25);
+}
+
+.btn-skip-stop {
+  margin-left: auto;
+  background: rgba(75, 227, 181, 0.16);
+  border: 1px solid rgba(75, 227, 181, 0.55);
+  color: var(--good);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.1s ease;
+}
+
+.btn-skip-stop:hover {
+  background: rgba(75, 227, 181, 0.28);
+  transform: translateY(-1px);
+}
+
 .event-card.attention-pulse {
   animation: cardAttention 0.9s ease 2;
 }
