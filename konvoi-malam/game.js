@@ -1717,6 +1717,7 @@
       $("steeringWheel").style.transform = `rotate(${deg}deg)`;
       $("valSpeed").textContent = String(Math.round(drive.speed));
       $("valGear").textContent = drive.speed > 2 ? "D" : "N";
+      if ($("hondaSpeedBar")) $("hondaSpeedBar").style.width = `${Math.min(100, Math.round(drive.speed))}%`;
 
       // Advance live km odometer smoothly from Stop A to Stop B!
       const route = DATA.routes[state.routeId];
@@ -1768,6 +1769,7 @@
       window.SceneRenderer.setDriveInput(drive.speed, 0);
       if ($("valSpeed")) $("valSpeed").textContent = String(Math.round(drive.speed));
       if ($("valGear")) $("valGear").textContent = "P";
+      if ($("hondaSpeedBar")) $("hondaSpeedBar").style.width = "0%";
       if (state && !$("screenPlay").classList.contains("hidden") && state.phase !== "driving") {
         $("driveProgressWrap").classList.add("paused-prompt");
         $("driveStatusText").textContent = lang === "ms"
