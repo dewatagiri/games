@@ -190,6 +190,7 @@ window.SoundEngine = (function () {
       init();
       if (!ctx) return false;
       ambientEnabled = !ambientEnabled;
+      if (ambientEnabled && ambientVol <= 0) ambientVol = 0.55;
       const target = ambientEnabled ? ambientVol : 0.0;
       ambientGain.gain.setTargetAtTime(target, ctx.currentTime, 0.12);
       if (ambientEnabled && ambientVol > 0) {
@@ -203,6 +204,7 @@ window.SoundEngine = (function () {
     setAmbientVolume(v) {
       ambientVol = Math.max(0, Math.min(1, Number(v)));
       ambientEnabled = ambientVol > 0;
+      if (ambientEnabled) init();
       if (ctx && ambientGain) {
         ambientGain.gain.setTargetAtTime(ambientVol, ctx.currentTime, 0.08);
       }

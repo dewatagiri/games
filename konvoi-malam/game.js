@@ -1235,7 +1235,7 @@
     $("btnStartRun").addEventListener("click", () => {
       if (!window.SoundEngine.isEnabled()) {
         const on = window.SoundEngine.toggle();
-        $("btnAudio").innerHTML = `${on ? "🔊" : "🔇"} <span>${on ? t("audioOn") : t("audioOff")}</span>`;
+        syncOutsideAudioUI(on ? Math.round(window.SoundEngine.getAmbientVolume() * 100) : 0);
       }
       window.SoundEngine.click();
       createNewRun(selectedRoute, selectedDiff);
@@ -1275,7 +1275,8 @@
       const muteBtn = $("btnMuteOutside");
       if (slider) slider.value = String(pct);
       if (muteBtn) muteBtn.classList.toggle("muted", pct === 0);
-      $("btnAudio").innerHTML = `${pct > 0 ? "🔊" : "🔇"} <span>${pct > 0 ? `${t("audioOn")} (${pct}%)` : "Luar 0%"}</span>`;
+      const offLabel = lang === "ms" ? "Luar 0%" : "Outside 0%";
+      $("btnAudio").innerHTML = `${pct > 0 ? "🔊" : "🔇"} <span>${pct > 0 ? `${t("audioOn")} (${pct}%)` : offLabel}</span>`;
     }
 
     $("outsideVolSlider").addEventListener("input", (e) => {
@@ -1512,6 +1513,12 @@
       if ($("screenPlay").classList.contains("hidden")) return;
       if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
       const k = e.key.toLowerCase();
+      const anyModalOpen = ["modalAccount", "modalCodex", "modalHow", "modalInstall", "modalLegal", "modalPassengers"]
+        .some((id) => !$(id).classList.contains("hidden"));
+      if (anyModalOpen) {
+        if (k === "p" && !$("modalPassengers").classList.contains("hidden")) closeModal("modalPassengers");
+        return;
+      }
       if ((k === "w" || e.key === "ArrowUp") && !e.repeat) { onGasPress(); }
       if (k === "s" || e.key === "ArrowDown") {
         drive.cruiseSpeed = null;
