@@ -1402,7 +1402,9 @@
     });
     $("swRadio").addEventListener("click", () => {
       if (!state) return;
-      window.SoundEngine.setRadioStation(state.stationId || "era", false);
+      if (!window.SoundEngine.isRadioOn()) {
+        window.SoundEngine.setRadioStation(state.stationId || "era", false);
+      }
       window.SoundEngine.toggleRadio();
       renderPlayHUD();
     });
@@ -1588,7 +1590,9 @@
     // Malaysian FM Radio Controls
     $("btnRadioPower").addEventListener("click", () => {
       if (!state) return;
-      window.SoundEngine.setRadioStation(state.stationId || "era", false);
+      if (!window.SoundEngine.isRadioOn()) {
+        window.SoundEngine.setRadioStation(state.stationId || "era", false);
+      }
       window.SoundEngine.toggleRadio();
       renderPlayHUD();
     });

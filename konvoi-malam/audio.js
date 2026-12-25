@@ -9,21 +9,52 @@ window.SoundEngine = (function () {
   let chimeTimer = null;
   let currentTheme = "borneo";
 
-  // REAL LIVE MALAYSIAN FM RADIO STREAM PLAYER (HTML5 Audio)
-  const radioAudio = new Audio();
+  // REAL LIVE MALAYSIAN FM RADIO STREAM PLAYER (DOM-mounted HTML5 Audio for Android S23 / iOS / Desktop)
+  const radioAudio = document.createElement("audio");
+  radioAudio.id = "fmRadioStreamEl";
   radioAudio.preload = "none";
+  radioAudio.playsInline = true;
+  radioAudio.setAttribute("playsinline", "");
+  radioAudio.setAttribute("webkit-playsinline", "");
+  radioAudio.style.display = "none";
+  if (document.body) {
+    document.body.appendChild(radioAudio);
+  } else {
+    document.addEventListener("DOMContentLoaded", () => {
+      if (!radioAudio.parentNode) document.body.appendChild(radioAudio);
+    });
+  }
+
   let radioOn = false;
   let radioVol = 0.7;
   let currentStationId = "era";
   let radioStatus = "off"; // off | connecting | live | error
   let onRadioStatusChange = null;
+  let streamFallbackIdx = 0;
+  let connectWatchdog = null;
 
+  // Primary + fallback URLs per station (MP3/AAC friendly for Android Chrome & Samsung Internet)
   const LIVE_STREAMS = {
-    era: "https://stream.rcs.revma.com/gs7xxfmbv4uvv",
-    suria: "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3",
-    gegar: "https://stream.rcs.revma.com/5k0z5ssbv4uvv",
-    hitz: "https://stream.rcs.revma.com/488kt4sbv4uvv",
-    fly: "https://stream.rcs.revma.com/q17aka9mtd3vv"
+    era: [
+      "https://stream.rcs.revma.com/gs7xxfmbv4uvv",
+      "https://n0a.radiojar.com/gs7xxfmbv4uvv"
+    ],
+    suria: [
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3",
+      "https://27223.live.streamtheworld.com/SURIA_FM.mp3"
+    ],
+    gegar: [
+      "https://stream.rcs.revma.com/5k0z5ssbv4uvv",
+      "https://n0a.radiojar.com/5k0z5ssbv4uvv"
+    ],
+    hitz: [
+      "https://stream.rcs.revma.com/488kt4sbv4uvv",
+      "https://n0a.radiojar.com/488kt4sbv4uvv"
+    ],
+    fly: [
+      "https://stream.rcs.revma.com/q17aka9mtd3vv",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/FLY_FM.mp3"
+    ]
   };
 
   function setStatus(next) {
@@ -31,9 +62,30 @@ window.SoundEngine = (function () {
     if (typeof onRadioStatusChange === "function") onRadioStatusChange(next);
   }
 
-  radioAudio.addEventListener("playing", () => setStatus("live"));
+  function tryFallbackOrError() {
+    clearTimeout(connectWatchdog);
+    if (!radioOn) return;
+    const list = LIVE_STREAMS[currentStationId] || LIVE_STREAMS.era;
+    if (streamFallbackIdx + 1 < list.length) {
+      streamFallbackIdx += 1;
+      launchAudioUrl(list[streamFallbackIdx]);
+    } else {
+      setStatus("error");
+    }
+  }
+
+  radioAudio.addEventListener("playing", () => {
+    clearTimeout(connectWatchdog);
+    setStatus("live");
+  });
+  radioAudio.addEventListener("timeupdate", () => {
+    if (radioOn && radioStatus !== "live" && radioAudio.currentTime > 0.1) {
+      clearTimeout(connectWatchdog);
+      setStatus("live");
+    }
+  });
   radioAudio.addEventListener("waiting", () => { if (radioOn) setStatus("connecting"); });
-  radioAudio.addEventListener("error", () => { if (radioOn) setStatus("error"); });
+  radioAudio.addEventListener("error", () => { if (radioOn) tryFallbackOrError(); });
 
   function init() {
     if (ctx) {
@@ -164,21 +216,37 @@ window.SoundEngine = (function () {
     }, delay);
   }
 
-  function startStream(stationId) {
-    const url = LIVE_STREAMS[stationId] || LIVE_STREAMS.era;
-    setStatus("connecting");
-    playStaticBurst(0.2);
+  function launchAudioUrl(url) {
+    clearTimeout(connectWatchdog);
+    radioAudio.muted = false;
     radioAudio.volume = radioVol;
-    if (radioAudio.src !== url) {
-      radioAudio.src = url;
-    }
+    // Call src + load + play synchronously inside user gesture (critical for Android Chrome / Samsung S23!)
+    radioAudio.pause();
+    radioAudio.src = url;
+    radioAudio.load();
     const p = radioAudio.play();
     if (p && typeof p.catch === "function") {
-      p.catch(() => setStatus("error"));
+      p.catch(() => {
+        if (radioOn) tryFallbackOrError();
+      });
     }
+    // If stream stalls > 8s on mobile, automatically try fallback URL
+    connectWatchdog = setTimeout(() => {
+      if (radioOn && radioStatus === "connecting") tryFallbackOrError();
+    }, 8000);
+  }
+
+  function startStream(stationId) {
+    const list = LIVE_STREAMS[stationId] || LIVE_STREAMS.era;
+    streamFallbackIdx = 0;
+    setStatus("connecting");
+    // IMPORTANT: Do NOT call WebAudio init()/playStaticBurst() before radioAudio.play()
+    // because on Android (S23) WebAudio steals MediaPlayer audio focus / gesture window!
+    launchAudioUrl(list[0]);
   }
 
   function stopStream() {
+    clearTimeout(connectWatchdog);
     radioAudio.pause();
     radioAudio.removeAttribute("src");
     radioAudio.load();
