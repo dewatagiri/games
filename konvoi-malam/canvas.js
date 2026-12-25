@@ -324,10 +324,11 @@ window.SceneRenderer = (function () {
   }
 
   function projectRoadPoint(p, horizonY, roadH) {
-    const y = horizonY + Math.pow(p, 1.65) * roadH;
-    const curveShift = Math.pow(1 - p, 2.1) * roadCurve * w * 0.23;
-    const cx = w * 0.5 + curveShift - carX * p * (w * 0.34);
-    const rw = w * (0.032 + p * 0.58);
+    const pc = Math.max(0, Math.min(1, Number.isFinite(p) ? p : 0));
+    const y = horizonY + Math.pow(pc, 1.65) * roadH;
+    const curveShift = Math.pow(Math.max(0, 1 - pc), 2.1) * roadCurve * w * 0.23;
+    const cx = w * 0.5 + curveShift - carX * pc * (w * 0.34);
+    const rw = w * (0.032 + pc * 0.58);
     return { cx, y, rw };
   }
 
@@ -338,9 +339,10 @@ window.SceneRenderer = (function () {
 
     sorted.forEach((v) => {
       const p = 1 - v.z;
-      if (p < 0.02 || p > 1.08) return;
-      const { cx, y, rw } = projectRoadPoint(Math.min(1.04, p), horizonY, roadH);
+      if (p < 0.02 || p > 0.995) return;
+      const { cx, y, rw } = projectRoadPoint(p, horizonY, roadH);
       const vx = cx + v.x * rw * 0.82;
+      if (!Number.isFinite(vx) || !Number.isFinite(y)) return;
       const vw = (v.isLorry ? 28 : 22) * (0.14 + p * 2.45);
       const vh = (v.isLorry ? 34 : 16) * (0.14 + p * 2.45);
       const fogAlpha = Math.min(1, Math.pow(p, 0.55) * 1.25);
@@ -721,7 +723,7 @@ window.SceneRenderer = (function () {
     // Road hazards (potholes, fallen branches, cones)
     obstacles.forEach((ob) => {
       const p = 1 - ob.z;
-      if (p < 0.05 || p > 1.05) return;
+      if (p < 0.05 || p > 0.995) return;
       const { cx, y, rw } = projectRoadPoint(p, horizonY, roadH);
       const ox = cx + ob.x * rw * 0.72;
       const size = 9 + p * 42;
@@ -1031,22 +1033,25 @@ window.SceneRenderer = (function () {
 
   let lastTs = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
-    lastTs = now;
-    t += dt;
-    stepPhysics(dt);
-
-    ctx.save();
-    if (shake > 0) {
-      ctx.translate((Math.random() - 0.5) * shake * 12, (Math.random() - 0.5) * shake * 8);
-    }
-    const horizonY = h * 0.41;
-    drawNightSkyAndHills(horizonY);
-    drawPerspectiveHighway(horizonY);
-    drawVolumetricFogAndWindshield();
-    ctx.restore();
-
     requestAnimationFrame(frame);
+    try {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      t += dt;
+      stepPhysics(dt);
+
+      ctx.save();
+      if (shake > 0) {
+        ctx.translate((Math.random() - 0.5) * shake * 12, (Math.random() - 0.5) * shake * 8);
+      }
+      const horizonY = h * 0.41;
+      drawNightSkyAndHills(horizonY);
+      drawPerspectiveHighway(horizonY);
+      drawVolumetricFogAndWindshield();
+      ctx.restore();
+    } catch (err) {
+      try { ctx.restore(); } catch {}
+    }
   }
 
   window.addEventListener("resize", resize);
