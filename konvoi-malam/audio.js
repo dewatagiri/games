@@ -34,28 +34,27 @@ window.SoundEngine = (function () {
   let connectWatchdog = null;
   let playAttemptId = 0;
 
-  // Primary + verified HTTPS audio/mpeg (MP3) fallback URLs for Android S23 / iOS / Desktop
+  const isAndroid = /Android/i.test(navigator.userAgent || "");
+
+  // Primary + verified HTTPS audio/mpeg (MP3) fallback URLs
+  // On Android, start directly with verified MP3 so play() succeeds inside the initial tap gesture!
   const LIVE_STREAMS = {
-    era: [
-      "https://stream.rcs.revma.com/gs7xxfmbv4uvv",
-      "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3"
-    ],
+    era: isAndroid
+      ? ["https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3", "https://stream.rcs.revma.com/gs7xxfmbv4uvv"]
+      : ["https://stream.rcs.revma.com/gs7xxfmbv4uvv", "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3"],
     suria: [
       "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3",
       "https://27223.live.streamtheworld.com/SURIA_FM.mp3"
     ],
-    gegar: [
-      "https://stream.rcs.revma.com/5k0z5ssbv4uvv",
-      "https://stream.zeno.fm/hiut6cwfoneuv"
-    ],
-    hitz: [
-      "https://stream.rcs.revma.com/488kt4sbv4uvv",
-      "https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3"
-    ],
-    fly: [
-      "https://stream.rcs.revma.com/q17aka9mtd3vv",
-      "https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3"
-    ]
+    gegar: isAndroid
+      ? ["https://stream.zeno.fm/hiut6cwfoneuv", "https://stream.rcs.revma.com/5k0z5ssbv4uvv"]
+      : ["https://stream.rcs.revma.com/5k0z5ssbv4uvv", "https://stream.zeno.fm/hiut6cwfoneuv"],
+    hitz: isAndroid
+      ? ["https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3", "https://stream.rcs.revma.com/488kt4sbv4uvv"]
+      : ["https://stream.rcs.revma.com/488kt4sbv4uvv", "https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3"],
+    fly: isAndroid
+      ? ["https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3", "https://stream.rcs.revma.com/q17aka9mtd3vv"]
+      : ["https://stream.rcs.revma.com/q17aka9mtd3vv", "https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3"]
   };
 
   function setStatus(next) {
