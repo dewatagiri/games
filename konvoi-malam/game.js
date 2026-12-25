@@ -19,8 +19,8 @@
     left: false,
     right: false,
     dragSteer: 0,
-    autoCruise: false,
-    cruiseSpeed: null, // set on long-press release of Minyak; cleared on double-tap or brake
+    steerMode: "semi", // 'semi' (human steer + no crash) | 'auto' (full auto) | 'manual' (full manual)
+    cruiseSpeed: null, // set on long-press release of Minyak; cleared on tap or brake
     gasDownAt: 0,
     lastGasTapAt: 0,
     wipers: true,
@@ -122,8 +122,91 @@
     ["screenTitle", "screenPlay", "screenEnd"].forEach((id) => {
       $(id).classList.toggle("hidden", id !== screenId);
     });
-    $("telemetryStrip").classList.toggle("hidden", screenId !== "screenPlay");
-    if ($("btnStagePassengers")) $("btnStagePassengers").classList.toggle("hidden", screenId !== "screenPlay");
+    const isPlay = screenId === "screenPlay";
+    $("telemetryStrip").classList.toggle("hidden", !isPlay);
+    if ($("btnStagePassengers")) $("btnStagePassengers").classList.toggle("hidden", !isPlay);
+    const stageWrap = document.querySelector(".stage-wrap");
+    if (stageWrap) {
+      stageWrap.classList.toggle("playing-stage", isPlay);
+      // Let canvas resize to taller PC cockpit windshield
+      requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+    }
+  }
+
+  function resetDriveControlsForLeg(keepMode) {
+    drive.gas = false;
+    drive.brake = false;
+    drive.left = false;
+    drive.right = false;
+    drive.dragSteer = 0;
+    drive.wasLockedOnDown = false;
+    drive.speed = 0;
+    drive.steerVal = 0;
+    drive.legProgress = 0;
+    drive.cruiseSpeed = null;
+    if (!keepMode) drive.steerMode = "semi";
+    if ($("btnPedalGas")) $("btnPedalGas").classList.remove("pressed", "locked");
+    if ($("btnPedalBrake")) $("btnPedalBrake").classList.remove("pressed");
+    if ($("btnSteerLeft")) $("btnSteerLeft").classList.remove("pressed");
+    if ($("btnSteerRight")) $("btnSteerRight").classList.remove("pressed");
+    window.SceneRenderer.setDriveInput(0, 0);
+    if (state) {
+      const route = DATA.routes[state.routeId];
+      const fromStop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
+      const toStop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
+      if ($("barDrive")) $("barDrive").style.width = "0%";
+      if ($("drivePct")) $("drivePct").textContent = `${fromStop.km} / ${toStop.km} km`;
+      if ($("driveStatusText")) {
+        $("driveStatusText").textContent = lang === "ms"
+          ? `${fromStop.name} → ${toStop.name} · Tekan Minyak (W) atau Full Auto`
+          : `${fromStop.name} → ${toStop.name} · Hold Gas (W) or switch to Full Auto`;
+      }
+    }
+  }
+
+  function setSteerMode(mode, notify) {
+    if (!["semi", "auto", "manual"].includes(mode)) return;
+    drive.steerMode = mode;
+    if (mode !== "auto") {
+      // Keep manual/semi speed control clean
+    }
+    syncSteerModeUI();
+    if (notify) {
+      const msg = mode === "semi"
+        ? (lang === "ms" ? "🛡️ Mod Semi-Auto: Anda kawal stereng, bantuan elak kemalangan aktif." : "🛡️ Semi-Auto: You steer, active crash-avoidance guard ON.")
+        : mode === "auto"
+          ? (lang === "ms" ? "🤖 Mod Full Auto: Kenderaan memandu & mengelak halangan secara automatik." : "🤖 Full Auto: Vehicle drives & dodges hazards automatically.")
+          : (lang === "ms" ? "🎮 Mod Manual Penuh: Kawalan stereng & perlanggaran 100% manual." : "🎮 Full Manual: 100% manual steering & full collision physics.");
+      showToast(msg);
+    }
+  }
+
+  function syncSteerModeUI() {
+    document.querySelectorAll("#steerModeBar .mode-pill").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.mode === drive.steerMode);
+    });
+    if ($("swAuto")) {
+      $("swAuto").classList.toggle("active", drive.steerMode === "auto");
+    }
+    if ($("swAutoLbl")) {
+      $("swAutoLbl").textContent = drive.steerMode === "auto" ? "Full Auto" : drive.steerMode === "manual" ? "Manual" : "Semi-Auto";
+    }
+  }
+
+  function nudgeToCheckpointCard() {
+    if (!state) return;
+    const route = DATA.routes[state.routeId];
+    const stop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
+    showToast(lang === "ms"
+      ? `⏸️ Berhenti di ${stop.name} — selesaikan kad kejadian di bawah untuk terus memandu.`
+      : `⏸️ Stopped at ${stop.name} — complete the checkpoint card below to keep driving.`);
+    const card = $("eventCard");
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.remove("attention-pulse");
+      void card.offsetWidth;
+      card.classList.add("attention-pulse");
+    }
   }
 
   function createNewRun(routeId, diffId) {
@@ -157,11 +240,7 @@
       ended: false
     };
 
-    drive.speed = 0;
-    drive.steerVal = 0;
-    drive.legProgress = 0;
-    drive.autoCruise = false;
-    drive.cruiseSpeed = null;
+    resetDriveControlsForLeg(false);
     window.SceneRenderer.resetRoad();
     window.SceneRenderer.setPassengers(0);
     window.SceneRenderer.setLights(state.lights);
@@ -222,7 +301,7 @@
     $("swCabin").classList.toggle("active", drive.cabin);
     $("swMirror").classList.toggle("active", drive.mirror);
     $("swHazard").classList.toggle("active", drive.hazard);
-    $("swAuto").classList.toggle("active", drive.autoCruise);
+    syncSteerModeUI();
     const ghostCount = (state.cabinGhosts || []).length;
     if ($("swRadio")) $("swRadio").classList.toggle("active", window.SoundEngine.isRadioOn());
     if ($("swPassengers")) $("swPassengers").classList.toggle("alert-pulse", ghostCount > 0);
@@ -346,6 +425,10 @@
     state.money += tipTotal;
     state.score += leaving.length * 50;
     const names = leaving.map((p) => p.name).join(", ");
+    const label = lang === "ms"
+      ? `🚶 Turun di ${stopName}: ${names}`
+      : `🚶 Disembarking at ${stopName}: ${names}`;
+    window.SceneRenderer.triggerBoardingAnim("disembark", leaving.map((p) => p.name), label);
     showToast(lang === "ms"
       ? `🚶 Turun di ${stopName}: ${names} (+RM ${tipTotal})`
       : `🚶 Disembarked at ${stopName}: ${names} (+RM ${tipTotal})`);
@@ -427,6 +510,11 @@
       $("btnSkipDrive").addEventListener("click", () => {
         drive.legProgress = 100;
         drive.speed = 0;
+        drive.gas = false;
+        drive.brake = false;
+        drive.cruiseSpeed = null;
+        $("btnPedalGas").classList.remove("pressed", "locked");
+        $("btnPedalBrake").classList.remove("pressed");
         state.phase = "encounter";
         saveState();
         renderPlayHUD();
@@ -628,6 +716,11 @@
           hull: p.bonusHull || 0,
           score: 160
         };
+        window.SceneRenderer.triggerBoardingAnim(
+          "embark",
+          [p.name],
+          lang === "ms" ? `🧳 ${p.name} naik ke kabin (+RM ${p.fare})` : `🧳 ${p.name} boarding (+RM ${p.fare})`
+        );
         window.SoundEngine.good();
       }
     } else {
@@ -635,6 +728,11 @@
         state.anomaliesAvoided += 1;
         text = loc(p.avoidText);
         deltas = { sanity: 10, score: 200 };
+        window.SceneRenderer.triggerBoardingAnim(
+          "refuse",
+          [p.name],
+          lang === "ms" ? `👁️ Bayang ${p.name} lenyap dalam kabus...` : `👁️ ${p.name} dissolves into the mist...`
+        );
         window.SoundEngine.good();
       } else {
         text = lang === "ms"
@@ -894,11 +992,9 @@
       finishRun(true);
       return;
     }
-    drive.legProgress = 0;
-    drive.speed = 0;
-    drive.cruiseSpeed = null;
-    window.SceneRenderer.resetRoad();
     state.phase = "driving";
+    resetDriveControlsForLeg(true);
+    window.SceneRenderer.resetRoad();
     maybeSpawnCabinGhost();
     saveState();
     renderPlayHUD();
@@ -1137,7 +1233,9 @@
       const saved = loadSave();
       if (!saved) return;
       state = saved;
+      resetDriveControlsForLeg(false);
       applyTheme(state.routeId);
+      window.SceneRenderer.resetRoad();
       window.SceneRenderer.setLights(state.lights || "low");
       window.SceneRenderer.setPassengers((state.passengers || []).length);
       showScreen("screenPlay");
@@ -1272,9 +1370,22 @@
       window.SoundEngine.horn();
     });
     $("swAuto").addEventListener("click", () => {
-      drive.autoCruise = !drive.autoCruise;
+      if (state && state.phase !== "driving") {
+        nudgeToCheckpointCard();
+        return;
+      }
+      const order = ["semi", "auto", "manual"];
+      const next = order[(order.indexOf(drive.steerMode) + 1) % order.length];
+      setSteerMode(next, true);
       window.SoundEngine.click();
-      renderPlayHUD();
+    });
+
+    // 3-Way Steering Mode Selector Pills
+    document.querySelectorAll("#steerModeBar .mode-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setSteerMode(btn.dataset.mode, true);
+        window.SoundEngine.click();
+      });
     });
     $("swRadio").addEventListener("click", () => {
       if (!state) return;
@@ -1296,6 +1407,10 @@
     // Holdable Pedals & Steering Buttons
     // Minyak rule: hold >= 1.2s & release -> speed stays locked until you come back (tap Minyak / W or Brake)!
     function onGasPress() {
+      if (state && state.phase !== "driving") {
+        nudgeToCheckpointCard();
+        return;
+      }
       const now = performance.now();
       drive.wasLockedOnDown = drive.cruiseSpeed !== null;
       drive.gasDownAt = now;
@@ -1319,9 +1434,8 @@
       } else if (drive.wasLockedOnDown) {
         // Came back & tapped Minyak while locked -> release lock so vehicle slows down!
         drive.cruiseSpeed = null;
-        drive.autoCruise = false;
+        if (drive.steerMode === "auto") setSteerMode("semi", false);
         $("btnPedalGas").classList.remove("locked");
-        $("swAuto").classList.remove("active");
         showToast(lang === "ms"
           ? "🦶 Kawalan manual diambil alih — kelajuan menurun."
           : "🦶 Manual takeover — vehicle slowing down.");
@@ -1412,16 +1526,42 @@
       if (k === "a" || e.key === "ArrowLeft") { drive.left = false; $("btnSteerLeft").classList.remove("pressed"); }
       if (k === "d" || e.key === "ArrowRight") { drive.right = false; $("btnSteerRight").classList.remove("pressed"); }
     });
+    window.addEventListener("blur", () => {
+      drive.gas = false;
+      drive.brake = false;
+      drive.left = false;
+      drive.right = false;
+      drive.dragSteer = 0;
+      if ($("btnPedalGas")) $("btnPedalGas").classList.remove("pressed");
+      if ($("btnPedalBrake")) $("btnPedalBrake").classList.remove("pressed");
+      if ($("btnSteerLeft")) $("btnSteerLeft").classList.remove("pressed");
+      if ($("btnSteerRight")) $("btnSteerRight").classList.remove("pressed");
+    });
 
-    // Obstacle collision handler from canvas
+    // Clicking the checkpoint-paused progress bar jumps directly to the event card
+    $("driveProgressWrap").addEventListener("click", () => {
+      if (state && state.phase !== "driving") nudgeToCheckpointCard();
+    });
+
+    // Obstacle & oncoming traffic collision handler from canvas
     window.SceneRenderer.setObstacleHandler((kind) => {
       if (!state || state.phase !== "driving") return;
-      const dmg = state.diffId === "beginner" ? 4 : state.diffId === "advanced" ? 9 : 6;
+      // Semi-Auto & Full Auto shield the vehicle from crashing!
+      if (drive.steerMode === "semi" || drive.steerMode === "auto") {
+        showToast(lang === "ms"
+          ? "🛡️ Bantuan stereng mengelak halangan dengan selamat!"
+          : "🛡️ Steering assist safely dodged the hazard!");
+        return;
+      }
+      const baseDmg = kind === "traffic" ? 12 : 6;
+      const dmg = state.diffId === "beginner" ? Math.round(baseDmg * 0.7) : state.diffId === "advanced" ? Math.round(baseDmg * 1.45) : baseDmg;
       state.hull = clamp(state.hull - dmg, 0, 100);
       window.SoundEngine.warn();
+      const labelMs = kind === "traffic" ? "kenderaan bertentangan" : kind === "branch" ? "dahan" : "lubang";
+      const labelEn = kind === "traffic" ? "oncoming traffic" : kind;
       showToast(lang === "ms"
-        ? `Terlanggar ${kind === "branch" ? "dahan" : "lubang"}! -${dmg}% Enjin`
-        : `Hit road ${kind}! -${dmg}% Engine`);
+        ? `Terlanggar ${labelMs}! -${dmg}% Enjin`
+        : `Hit ${labelEn}! -${dmg}% Engine`);
       renderPlayHUD();
       if (state.hull <= 0) finishRun(false);
     });
@@ -1507,19 +1647,38 @@
       } else if (drive.cruiseSpeed !== null) {
         // Hold speed steady at the last long-press release speed!
         drive.speed += (drive.cruiseSpeed - drive.speed) * Math.min(1, dt * 6);
-      } else if (drive.autoCruise) {
+      } else if (drive.steerMode === "auto") {
         drive.speed = Math.min(68, drive.speed + 42 * dt);
       } else {
         drive.speed = Math.max(0, drive.speed - 28 * dt);
       }
 
-      // Compute steering input
+      // Compute steering input according to 3-mode steering: 'semi' | 'auto' | 'manual'
       let desiredSteer = drive.dragSteer;
       if (drive.left) desiredSteer = -1;
       else if (drive.right) desiredSteer = 1;
-      else if (drive.autoCruise && Math.abs(desiredSteer) < 0.05) {
-        // Gentle lane-keeping assist in Auto mode
-        desiredSteer = Math.max(-0.55, Math.min(0.55, -window.SceneRenderer.getCarX() * 0.9));
+
+      const carX = window.SceneRenderer.getCarX();
+      const curve = window.SceneRenderer.getRoadCurve();
+      const hazard = window.SceneRenderer.getNearestHazard ? window.SceneRenderer.getNearestHazard() : null;
+
+      if (drive.steerMode === "auto") {
+        // Full Auto: keep left Malaysian lane (-0.24), track curves, dodge hazards & oncoming traffic
+        let targetX = -0.24;
+        if (hazard && Math.abs(targetX - hazard.x) < 0.42) {
+          targetX = hazard.x >= 0 ? -0.58 : 0.14;
+        }
+        desiredSteer = Math.max(-0.85, Math.min(0.85, (targetX - carX) * 1.9 + curve * (drive.speed / 120) * 0.34));
+      } else if (drive.steerMode === "semi") {
+        // Semi-Auto: human steers freely, but active anti-crash guard prevents hitting hazards or running off-road!
+        if (hazard && Math.abs(carX - hazard.x) < 0.38) {
+          const safeDir = hazard.x >= carX ? -0.9 : 0.9;
+          desiredSteer = safeDir;
+        } else if (carX < -0.78 && desiredSteer <= 0) {
+          desiredSteer = 0.65;
+        } else if (carX > 0.72 && desiredSteer >= 0) {
+          desiredSteer = -0.65;
+        }
       }
 
       drive.steerVal += (desiredSteer - drive.steerVal) * Math.min(1, dt * 10);
@@ -1533,10 +1692,12 @@
       $("valGear").textContent = drive.speed > 2 ? "D" : "N";
 
       // Advance live km odometer smoothly from Stop A to Stop B!
+      const route = DATA.routes[state.routeId];
+      const fromStop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
+      const toStop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
+      $("driveProgressWrap").classList.remove("paused-prompt");
+
       if (drive.speed > 4) {
-        const route = DATA.routes[state.routeId];
-        const fromStop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
-        const toStop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
         const legKm = Math.max(20, toStop.km - fromStop.km);
         // Scale real driving feel: ~18–26s per leg at 65–95 km/h
         drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / (legKm * 0.42)) * dt * 1.4);
@@ -1552,8 +1713,10 @@
         if (drive.legProgress >= 100) {
           drive.speed = 0;
           drive.gas = false;
+          drive.brake = false;
           drive.cruiseSpeed = null;
           $("btnPedalGas").classList.remove("pressed", "locked");
+          $("btnPedalBrake").classList.remove("pressed");
           window.SceneRenderer.setDriveInput(0, 0);
           state.score += 40;
           state.phase = "encounter";
@@ -1565,6 +1728,13 @@
             : `📍 Arrived at ${toStop.name}! Pick an action below to continue.`);
           $("eventCard").scrollIntoView({ behavior: "smooth", block: "center" });
         }
+      } else {
+        const curKm = Math.round(fromStop.km + (toStop.km - fromStop.km) * (drive.legProgress / 100));
+        $("barDrive").style.width = `${Math.round(drive.legProgress)}%`;
+        $("drivePct").textContent = `${curKm} / ${toStop.km} km`;
+        $("driveStatusText").textContent = lang === "ms"
+          ? `${fromStop.name} → ${toStop.name} · Tekan Minyak (W) atau Auto`
+          : `${fromStop.name} → ${toStop.name} · Hold Gas (W) or tap Auto`;
       }
     } else {
       drive.speed = Math.max(0, drive.speed - 90 * dt);
@@ -1572,9 +1742,10 @@
       if ($("valSpeed")) $("valSpeed").textContent = String(Math.round(drive.speed));
       if ($("valGear")) $("valGear").textContent = "P";
       if (state && !$("screenPlay").classList.contains("hidden") && state.phase !== "driving") {
+        $("driveProgressWrap").classList.add("paused-prompt");
         $("driveStatusText").textContent = lang === "ms"
-          ? "⏸️ Berhenti seketika — pilih tindakan pada kad kejadian di bawah ↓"
-          : "⏸️ Paused at checkpoint — choose an action on the event card below ↓";
+          ? "⏸️ Berhenti di hentian — klik sini / selesaikan kad kejadian di bawah ↓"
+          : "⏸️ Stopped at checkpoint — tap here / complete the event card below ↓";
       }
     }
 

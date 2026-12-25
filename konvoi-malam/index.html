@@ -162,10 +162,36 @@
         <!-- Route Progress Stepper -->
         <div class="route-stepper" id="routeStepper"></div>
 
-        <!-- MALAYSIAN RHD CAR DASHBOARD (Center Console Left | Driver Steering & Pedals Right) -->
+        <!-- MALAYSIAN RHD CAR DASHBOARD (Center Console + Dials Left | Big Raised Steering Wheel & Pedals Right) -->
         <div class="car-dashboard" id="carDashboard">
-          <!-- LEFT / CENTER CONSOLE: FM Radio + Car Switches -->
+          <!-- LEFT / CENTER CONSOLE: Relocated Dials + FM Radio + Car Switches -->
           <div class="dash-center">
+            <!-- Relocated Instrument Dials Strip (Always visible on Left/Center so Steering Wheel rises into Right 1/3!) -->
+            <div class="cluster-compact" id="instrumentCluster">
+              <div class="compact-speed">
+                <strong id="valSpeed">0</strong><span>km/j</span>
+                <em class="gear-badge" id="valGear">D</em>
+              </div>
+              <div class="compact-pills">
+                <span class="ind-pill" title="Minyak">⛽ <strong id="valFuel">100%</strong></span>
+                <span class="ind-pill" title="Enjin">🔧 <strong id="valHull">100%</strong></span>
+                <span class="ind-pill" title="Tenang">🧭 <strong id="valSanity">100%</strong></span>
+                <span class="ind-pill ind-cash" title="Tunai"><strong id="valMoney">RM 240</strong></span>
+              </div>
+              <div class="compact-meta">
+                <span id="valDiffBadge">SEDERHANA</span> · <span id="valScore">0 pts</span>
+              </div>
+            </div>
+
+            <!-- Live Drive Progress to Next Checkpoint -->
+            <div class="drive-progress-wrap" id="driveProgressWrap">
+              <div class="drive-progress-head">
+                <span id="driveStatusText">Tekan Minyak (W) atau Auto untuk memandu ke hentian seterusnya...</span>
+                <strong id="drivePct">0%</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill bar-drive" id="barDrive"></div></div>
+            </div>
+
             <div class="fm-box">
               <div class="side-title-row">
                 <h3 class="side-title">📻 <span data-i18n="radioTitle">RADIO FM MALAYSIA</span></h3>
@@ -195,10 +221,10 @@
 
             <!-- Car Center Switch Bank (2-col tactile illuminated tiles with hotkeys) -->
             <div class="switch-bank">
-              <button class="car-sw" id="swAuto" title="Auto-Cruise Assist (U)">
+              <button class="car-sw" id="swAuto" title="Cycle Steering Mode: Semi-Auto / Full Auto / Manual (U)">
                 <span class="sw-kbd">U</span>
-                <span class="sw-ico">🅰️</span>
-                <span class="sw-lbl" data-i18n="swAuto">Auto</span>
+                <span class="sw-ico">🧭</span>
+                <span class="sw-lbl" id="swAutoLbl">Semi</span>
               </button>
               <button class="car-sw" id="swMirror" title="Rearview Mirror (Z)">
                 <span class="sw-kbd">Z</span>
@@ -243,45 +269,56 @@
             </div>
           </div>
 
-          <!-- RIGHT / DRIVER SIDE (Malaysian RHD): Compact Indicator Box + Steering Wheel + Pedals -->
+          <!-- RIGHT / DRIVER SIDE (Malaysian RHD): Raised Large Steering Wheel (1/3 Right on PC) + 3-Mode Selector + Pedals -->
           <div class="dash-driver">
-            <!-- Slim Compact Indicator Strip (moves steering wheel higher!) -->
-            <div class="cluster-compact">
-              <div class="compact-speed">
-                <strong id="valSpeed">0</strong><span>km/j</span>
-                <em class="gear-badge" id="valGear">D</em>
-              </div>
-              <div class="compact-pills">
-                <span class="ind-pill" title="Minyak">⛽ <strong id="valFuel">100%</strong></span>
-                <span class="ind-pill" title="Enjin">🔧 <strong id="valHull">100%</strong></span>
-                <span class="ind-pill" title="Tenang">🧭 <strong id="valSanity">100%</strong></span>
-                <span class="ind-pill ind-cash" title="Tunai"><strong id="valMoney">RM 240</strong></span>
-              </div>
-              <div class="compact-meta">
-                <span id="valDiffBadge">SEDERHANA</span> · <span id="valScore">0 pts</span>
-              </div>
-            </div>
-
-            <!-- Steering Wheel + Normal Car Pedals (Brake Left, Gas Right) -->
+            <!-- Steering Wheel + Mode Selector + Pedals -->
             <div class="wheel-and-pedals">
               <div class="wheel-zone">
                 <button class="steer-btn" id="btnSteerLeft" aria-label="Steer Left">◀ <span>A</span></button>
                 <div class="wheel-wrap" id="steeringWheelWrap" title="Drag or use A/D / Arrow keys to steer">
-                  <svg class="steering-wheel" id="steeringWheel" viewBox="0 0 160 160" aria-label="Steering wheel">
-                    <circle cx="80" cy="80" r="68" fill="none" stroke="#1f2c2a" stroke-width="15"/>
-                    <circle cx="80" cy="80" r="68" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="14 6" opacity="0.5"/>
-                    <!-- Top center marker -->
-                    <rect x="76" y="6" width="8" height="14" rx="3" fill="var(--accent)"/>
-                    <!-- 3 Spokes -->
-                    <path d="M20 74 L62 76 L62 88 L20 90 Z" fill="#233330"/>
-                    <path d="M140 74 L98 76 L98 88 L140 90 Z" fill="#233330"/>
-                    <path d="M72 94 L88 94 L92 144 L68 144 Z" fill="#233330"/>
-                    <!-- Horn Hub -->
-                    <circle cx="80" cy="82" r="24" fill="#121c1a" stroke="var(--line-strong)" stroke-width="2.5"/>
-                    <text x="80" y="86" text-anchor="middle" fill="var(--accent)" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700">KM</text>
+                  <svg class="steering-wheel" id="steeringWheel" viewBox="0 0 220 220" aria-label="Steering wheel">
+                    <defs>
+                      <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#2a3836"/>
+                        <stop offset="50%" stop-color="#141d1c"/>
+                        <stop offset="100%" stop-color="#0a1010"/>
+                      </linearGradient>
+                      <linearGradient id="spokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#354643"/>
+                        <stop offset="100%" stop-color="#182321"/>
+                      </linearGradient>
+                    </defs>
+                    <!-- Outer leather-wrapped rim -->
+                    <circle cx="110" cy="110" r="94" fill="none" stroke="url(#rimGrad)" stroke-width="22"/>
+                    <circle cx="110" cy="110" r="94" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="2"/>
+                    <circle cx="110" cy="110" r="84" fill="none" stroke="rgba(229,169,76,0.28)" stroke-width="1.5" stroke-dasharray="10 8"/>
+                    <!-- Ergonomic thumb grips at 9 & 3 o'clock -->
+                    <path d="M18 96 Q24 110 18 124" fill="none" stroke="#30413e" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M202 96 Q196 110 202 124" fill="none" stroke="#30413e" stroke-width="7" stroke-linecap="round"/>
+                    <!-- 12 o'clock centering stripe -->
+                    <rect x="105" y="6" width="10" height="20" rx="4" fill="var(--accent)"/>
+                    <!-- Sculpted 3-Spoke Satin Hub -->
+                    <path d="M26 100 L84 103 L84 120 L26 123 Z" fill="url(#spokeGrad)"/>
+                    <path d="M194 100 L136 103 L136 120 L194 123 Z" fill="url(#spokeGrad)"/>
+                    <path d="M98 128 L122 128 L128 196 L92 196 Z" fill="url(#spokeGrad)"/>
+                    <!-- Metallic spoke accents -->
+                    <line x1="36" y1="111" x2="78" y2="111" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="142" y1="111" x2="184" y2="111" stroke="rgba(255,255,255,0.16)" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="110" y1="138" x2="110" y2="184" stroke="rgba(255,255,255,0.14)" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Center Airbag / Horn Pad -->
+                    <circle cx="110" cy="112" r="34" fill="#101817" stroke="var(--line-strong)" stroke-width="3"/>
+                    <circle cx="110" cy="112" r="28" fill="none" stroke="rgba(229,169,76,0.35)" stroke-width="1.2"/>
+                    <text x="110" y="117" text-anchor="middle" fill="var(--accent)" font-size="14" font-family="JetBrains Mono, monospace" font-weight="700">KM</text>
                   </svg>
                 </div>
                 <button class="steer-btn" id="btnSteerRight" aria-label="Steer Right"><span>D</span> ▶</button>
+              </div>
+
+              <!-- 3-Way Steering Mode Selector: Semi-Auto (No Crash) | Full Auto | Manual -->
+              <div class="steer-mode-bar" id="steerModeBar" role="radiogroup" aria-label="Steering assist mode">
+                <button class="mode-pill active" data-mode="semi" title="Steer yourself with anti-crash lane guard">🛡️ <span>Semi-Auto</span></button>
+                <button class="mode-pill" data-mode="auto" title="Vehicle steers &amp; cruises automatically">🤖 <span>Full Auto</span></button>
+                <button class="mode-pill" data-mode="manual" title="100% manual steering &amp; collision physics">🎮 <span>Manual</span></button>
               </div>
 
               <!-- Footwell Pedals: Brake on Left, Gas/Minyak on Right (Standard Car Layout) -->
@@ -295,15 +332,6 @@
                   <strong data-i18n="pedalGas">Minyak</strong>
                 </button>
               </div>
-            </div>
-
-            <!-- Live Drive Progress to Next Checkpoint -->
-            <div class="drive-progress-wrap" id="driveProgressWrap">
-              <div class="drive-progress-head">
-                <span id="driveStatusText">Tekan Minyak (W) atau Auto untuk memandu ke hentian seterusnya...</span>
-                <strong id="drivePct">0%</strong>
-              </div>
-              <div class="bar-track"><div class="bar-fill bar-drive" id="barDrive"></div></div>
             </div>
           </div>
         </div>
