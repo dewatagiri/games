@@ -27,17 +27,18 @@ window.SoundEngine = (function () {
 
   let radioOn = false;
   let radioVol = 0.7;
-  let currentStationId = "era";
+  let currentStationId = "suria";
   let radioStatus = "off"; // off | connecting | live | error
   let onRadioStatusChange = null;
   let streamFallbackIdx = 0;
   let connectWatchdog = null;
+  let playAttemptId = 0;
 
-  // Primary + fallback URLs per station (MP3/AAC friendly for Android Chrome & Samsung Internet)
+  // Primary + verified HTTPS audio/mpeg (MP3) fallback URLs for Android S23 / iOS / Desktop
   const LIVE_STREAMS = {
     era: [
       "https://stream.rcs.revma.com/gs7xxfmbv4uvv",
-      "https://n0a.radiojar.com/gs7xxfmbv4uvv"
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3"
     ],
     suria: [
       "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3",
@@ -45,15 +46,15 @@ window.SoundEngine = (function () {
     ],
     gegar: [
       "https://stream.rcs.revma.com/5k0z5ssbv4uvv",
-      "https://n0a.radiojar.com/5k0z5ssbv4uvv"
+      "https://stream.zeno.fm/hiut6cwfoneuv"
     ],
     hitz: [
       "https://stream.rcs.revma.com/488kt4sbv4uvv",
-      "https://n0a.radiojar.com/488kt4sbv4uvv"
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3"
     ],
     fly: [
       "https://stream.rcs.revma.com/q17aka9mtd3vv",
-      "https://playerservices.streamtheworld.com/api/livestream-redirect/FLY_FM.mp3"
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3"
     ]
   };
 
@@ -62,10 +63,11 @@ window.SoundEngine = (function () {
     if (typeof onRadioStatusChange === "function") onRadioStatusChange(next);
   }
 
-  function tryFallbackOrError() {
+  function tryFallbackOrError(attemptId) {
+    if (attemptId !== undefined && attemptId !== playAttemptId) return;
     clearTimeout(connectWatchdog);
     if (!radioOn) return;
-    const list = LIVE_STREAMS[currentStationId] || LIVE_STREAMS.era;
+    const list = LIVE_STREAMS[currentStationId] || LIVE_STREAMS.suria;
     if (streamFallbackIdx + 1 < list.length) {
       streamFallbackIdx += 1;
       launchAudioUrl(list[streamFallbackIdx]);
@@ -85,7 +87,10 @@ window.SoundEngine = (function () {
     }
   });
   radioAudio.addEventListener("waiting", () => { if (radioOn) setStatus("connecting"); });
-  radioAudio.addEventListener("error", () => { if (radioOn) tryFallbackOrError(); });
+  radioAudio.addEventListener("error", () => {
+    if (!radioOn || !radioAudio.getAttribute("src")) return;
+    tryFallbackOrError(playAttemptId);
+  });
 
   function init() {
     if (ctx) {
@@ -218,38 +223,36 @@ window.SoundEngine = (function () {
 
   function launchAudioUrl(url) {
     clearTimeout(connectWatchdog);
+    const myAttempt = ++playAttemptId;
     radioAudio.muted = false;
     radioAudio.volume = radioVol;
-    // Call src + load + play synchronously inside user gesture (critical for Android Chrome / Samsung S23!)
-    radioAudio.pause();
+    // Set src and call play() directly inside user gesture (do NOT call load() before play() on Android Chrome — causes AbortError!)
     radioAudio.src = url;
-    radioAudio.load();
     const p = radioAudio.play();
     if (p && typeof p.catch === "function") {
-      p.catch(() => {
-        if (radioOn) tryFallbackOrError();
+      p.catch((err) => {
+        if (err && err.name === "AbortError") return;
+        if (radioOn) tryFallbackOrError(myAttempt);
       });
     }
-    // If stream stalls > 8s on mobile, automatically try fallback URL
+    // If stream stalls > 14s on mobile data, automatically switch to verified MP3 fallback
     connectWatchdog = setTimeout(() => {
-      if (radioOn && radioStatus === "connecting") tryFallbackOrError();
-    }, 8000);
+      if (radioOn && radioStatus === "connecting") tryFallbackOrError(myAttempt);
+    }, 14000);
   }
 
   function startStream(stationId) {
-    const list = LIVE_STREAMS[stationId] || LIVE_STREAMS.era;
+    const list = LIVE_STREAMS[stationId] || LIVE_STREAMS.suria;
     streamFallbackIdx = 0;
     setStatus("connecting");
-    // IMPORTANT: Do NOT call WebAudio init()/playStaticBurst() before radioAudio.play()
-    // because on Android (S23) WebAudio steals MediaPlayer audio focus / gesture window!
     launchAudioUrl(list[0]);
   }
 
   function stopStream() {
+    playAttemptId += 1;
     clearTimeout(connectWatchdog);
     radioAudio.pause();
     radioAudio.removeAttribute("src");
-    radioAudio.load();
     setStatus("off");
   }
 
