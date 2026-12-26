@@ -174,6 +174,39 @@ body {
   display: block;
 }
 
+/* 3D view sits under the windscreen canvas */
+#glCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+
+.has-3d #glCanvas {
+  display: block;
+}
+
+.has-3d #sceneCanvas {
+  position: relative;
+}
+
+/* While passengers board or get off, clear the view; tap the scene to skip */
+.cine-on .event-card.checkpoint-popup,
+.cine-on .checkpoint-backdrop,
+.cine-on .dash-driver,
+.cine-on .led-board,
+.cine-on .stage-pax-btn,
+.cine-on .telemetry-strip,
+.cine-on .stage-vignette {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.cine-on .stage-wrap {
+  cursor: pointer;
+}
+
 .stage-vignette {
   position: absolute;
   inset: 0;

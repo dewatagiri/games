@@ -466,11 +466,11 @@
       `)
       .join("");
 
-    if (on) {
+    if (on || status === "error") {
       const statusLine = status === "connecting"
         ? (lang === "ms" ? "⏳ Menyambung ke siaran langsung FM Malaysia..." : "⏳ Connecting to live Malaysian FM stream...")
         : status === "error"
-          ? (lang === "ms" ? "⚠️ Siaran tersekat oleh pelayar/rangkaian — cuba stesen FM lain di atas." : "⚠️ Stream blocked by network/browser — try another FM station above.")
+          ? (lang === "ms" ? "⚠️ Siaran tersekat oleh pelayar/rangkaian — cuba stesen FM lain di atas." + ` (${window.SoundEngine.getRadioError()})` : "⚠️ Stream blocked by network/browser — try another FM station above." + ` (${window.SoundEngine.getRadioError()})`)
           : loc(st.chatter);
       $("radioReadout").textContent = `${statusLine}\n📡 ${loc(stop.radioMsg)}`;
       $("radioReadout").style.color = status === "error" ? "var(--warn)" : "var(--good)";
@@ -718,6 +718,11 @@
         state.anomaliesBoarded += 1;
         text = loc(p.trapText);
         deltas = { sanity: -22, hull: -8, fuel: -4, score: 20 };
+        window.SceneRenderer.triggerBoardingAnim(
+          "vanish",
+          [p.name],
+          lang === "ms" ? `👁️ ${p.name} lenyap di pintu...` : `👁️ ${p.name} vanishes at the door...`
+        );
         window.SoundEngine.warn();
       } else {
         state.passengers.push({ name: p.name, ticket: p.ticket, dest: p.dest });
@@ -1564,6 +1569,8 @@
       if (state && state.phase !== "driving") nudgeToCheckpointCard();
     });
 
+    document.querySelector(".stage-wrap").addEventListener("click", () => window.SceneRenderer.skipBoardingAnim());
+
     // Obstacle & oncoming traffic collision handler from canvas
     window.SceneRenderer.setObstacleHandler((kind) => {
       if (!state || state.phase !== "driving") return;
@@ -1729,8 +1736,12 @@
       const toStop = route.stops[Math.min(state.legIndex + 1, route.stops.length - 1)];
       $("driveProgressWrap").classList.remove("paused-prompt");
 
+      // Road metres left on this leg, from the same rate that fills the progress bar below
+      const legLen = Math.max(28, toStop.km - fromStop.km);
+      window.SceneRenderer.setStopAhead((100 - drive.legProgress) * legLen * 0.72 / 1.15 / 3.6);
+
       if (drive.speed > 4) {
-        const legKm = Math.max(28, toStop.km - fromStop.km);
+        const legKm = legLen;
         // Smooth highway cruise feel: ~32–44s per leg at 65–95 km/h
         drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / (legKm * 0.72)) * dt * 1.15);
         const curKm = Math.round(fromStop.km + (toStop.km - fromStop.km) * (drive.legProgress / 100));

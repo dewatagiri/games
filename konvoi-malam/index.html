@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261225d" />
+  <link rel="stylesheet" href="styles.css?v=20261227a" />
 </head>
 <body>
   <div class="app-shell">
@@ -48,6 +48,7 @@
 
     <!-- Live Atmospheric Canvas Stage -->
     <section class="stage-wrap">
+      <canvas id="glCanvas" aria-hidden="true"></canvas>
       <canvas id="sceneCanvas" aria-label="Animated night highway and rainforest journey"></canvas>
       <div class="stage-vignette"></div>
       <div class="stage-pattern"></div>
@@ -540,10 +541,11 @@
 
   <div class="toast hidden" id="toast"></div>
 
-  <script src="qr-data.js?v=20261225d"></script>
-  <script src="data.js?v=20261225d"></script>
-  <script src="audio.js?v=20261225d"></script>
-  <script src="canvas.js?v=20261225d"></script>
-  <script src="game.js?v=20261225d"></script>
+  <script src="qr-data.js?v=20261227a"></script>
+  <script src="data.js?v=20261227a"></script>
+  <script src="audio.js?v=20261227a"></script>
+  <script src="canvas.js?v=20261227a"></script>
+  <script src="game.js?v=20261227a"></script>
+  <script type="module" src="scene3d.js?v=20261227a"></script>
 </body>
 </html>

@@ -36,26 +36,25 @@ window.SoundEngine = (function () {
 
   const isAndroid = /Android/i.test(navigator.userAgent || "");
 
-  // Primary + verified HTTPS audio/mpeg (MP3) fallback URLs
-  // On Android, start directly with verified MP3 so play() succeeds inside the initial tap gesture!
+  // Every URL in a list is the same station, so the name on the dial is always what plays.
+  // Astro and Media Prima stations send raw AAC. Some Chrome builds stall on that at 0:00, but play the
+  // same station as HLS, so Android tries HLS first. iPhone and desktop keep the order that already works.
+  const revma = (id) => {
+    const direct = `https://stream.rcs.revma.com/${id}`;
+    const hls = `${direct}/hls.m3u8`;
+    return isAndroid ? [hls, direct] : [direct, hls];
+  };
   const LIVE_STREAMS = {
-    era: isAndroid
-      ? ["https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3", "https://stream.rcs.revma.com/gs7xxfmbv4uvv"]
-      : ["https://stream.rcs.revma.com/gs7xxfmbv4uvv", "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3"],
+    era: revma("gs7xxfmbv4uvv"),
     suria: [
       "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FM.mp3",
-      "https://27223.live.streamtheworld.com/SURIA_FM.mp3"
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/SURIA_FMAAC.aac"
     ],
-    gegar: isAndroid
-      ? ["https://stream.zeno.fm/hiut6cwfoneuv", "https://stream.rcs.revma.com/5k0z5ssbv4uvv"]
-      : ["https://stream.rcs.revma.com/5k0z5ssbv4uvv", "https://stream.zeno.fm/hiut6cwfoneuv"],
-    hitz: isAndroid
-      ? ["https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3", "https://stream.rcs.revma.com/488kt4sbv4uvv"]
-      : ["https://stream.rcs.revma.com/488kt4sbv4uvv", "https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3"],
-    fly: isAndroid
-      ? ["https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3", "https://stream.rcs.revma.com/q17aka9mtd3vv"]
-      : ["https://stream.rcs.revma.com/q17aka9mtd3vv", "https://playerservices.streamtheworld.com/api/livestream-redirect/8FM.mp3"]
+    gegar: revma("5k0z5ssbv4uvv").concat("https://stream.zeno.fm/hiut6cwfoneuv"),
+    hitz: revma("488kt4sbv4uvv"),
+    fly: revma("q17aka9mtd3vv")
   };
+  let lastError = "";
 
   function setStatus(next) {
     radioStatus = next;
@@ -71,6 +70,10 @@ window.SoundEngine = (function () {
       streamFallbackIdx += 1;
       launchAudioUrl(list[streamFallbackIdx]);
     } else {
+      // Stop the dead stream so the next tap starts clean
+      radioOn = false;
+      radioAudio.pause();
+      radioAudio.removeAttribute("src");
       setStatus("error");
     }
   }
@@ -88,6 +91,7 @@ window.SoundEngine = (function () {
   radioAudio.addEventListener("waiting", () => { if (radioOn) setStatus("connecting"); });
   radioAudio.addEventListener("error", () => {
     if (!radioOn || !radioAudio.getAttribute("src")) return;
+    lastError = `media ${radioAudio.error ? radioAudio.error.code : "?"}`;
     tryFallbackOrError(playAttemptId);
   });
 
@@ -231,18 +235,24 @@ window.SoundEngine = (function () {
     if (p && typeof p.catch === "function") {
       p.catch((err) => {
         if (err && err.name === "AbortError") return;
-        if (radioOn) tryFallbackOrError(myAttempt);
+        if (!radioOn || myAttempt !== playAttemptId) return;
+        lastError = err && err.name ? err.name : "play";
+        tryFallbackOrError(myAttempt);
       });
     }
-    // If stream stalls > 14s on mobile data, automatically switch to verified MP3 fallback
+    // A stream that never starts gives no error, so move on after 9 s of silence
     connectWatchdog = setTimeout(() => {
-      if (radioOn && radioStatus === "connecting") tryFallbackOrError(myAttempt);
-    }, 14000);
+      if (radioOn && radioStatus === "connecting") {
+        lastError = "timeout";
+        tryFallbackOrError(myAttempt);
+      }
+    }, 9000);
   }
 
   function startStream(stationId) {
     const list = LIVE_STREAMS[stationId] || LIVE_STREAMS.suria;
     streamFallbackIdx = 0;
+    lastError = "";
     setStatus("connecting");
     launchAudioUrl(list[0]);
   }
@@ -326,6 +336,9 @@ window.SoundEngine = (function () {
     },
     getRadioStatus() {
       return radioStatus;
+    },
+    getRadioError() {
+      return lastError;
     },
     setRadioStatusHandler(fn) {
       onRadioStatusChange = fn;

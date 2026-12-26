@@ -27,6 +27,11 @@ window.SceneRenderer = (function () {
   let onObstacleHit = null;
 
   // Visible embarking / disembarking roadside animation queue
+  // In 3D mode distances are real metres; z (0..1) is kept for the older 2D view
+  const VIEW_M = 130;
+  let stopAhead = null; // metres to the next bus stop, set by game.js
+  let mode3d = false;
+  const is3d = () => Boolean(window.Scene3D);
   let boardingAnim = null; // { type: 'embark'|'disembark'|'refuse', names: [], stopName, age, duration }
 
   // Pre-rendered procedural asphalt & film-grain noise texture for realism
@@ -119,7 +124,7 @@ window.SceneRenderer = (function () {
     const kind = theme === "borneo"
       ? (Math.random() < 0.58 ? "pothole" : "branch")
       : (Math.random() < 0.58 ? "pothole" : "cone");
-    obstacles.push({ z: 1.0, x: lane, kind, hit: false });
+    obstacles.push({ z: 1.0, d: VIEW_M, x: lane, kind, hit: false });
   }
 
   function spawnTraffic() {
@@ -951,19 +956,112 @@ window.SceneRenderer = (function () {
     ctx.fill();
   }
 
+  // Traffic and hazards for the 3D view: everything moves at a real road speed
+  function step3dRoad(dt) {
+    const own = speed / 3.6;
+    const moving = speed > 1;
+    for (let i = obstacles.length - 1; i >= 0; i--) {
+      const ob = obstacles[i];
+      ob.d -= own * dt;
+      ob.z = ob.d / VIEW_M;
+      if (moving && !ob.hit && ob.d <= 3 && ob.d >= -1 && Math.abs(carX - ob.x) < 0.26) {
+        ob.hit = true;
+        shake = 0.35;
+        if (typeof onObstacleHit === "function") onObstacleHit(ob.kind);
+      }
+      if (ob.d < -8) obstacles.splice(i, 1);
+    }
+    if (moving && obstacles.length < 3 && Math.random() < dt * 0.42) {
+      const last = obstacles[obstacles.length - 1];
+      if (!last || last.d < VIEW_M - 32) spawnObstacle();
+    }
+
+    trafficCooldown -= dt;
+    if (moving && trafficCooldown <= 0 && traffic.length < 4) {
+      spawnTraffic();
+      const v = traffic[traffic.length - 1];
+      v.d = v.type === "overtaking" ? -9 : 150;
+      v.mps = v.type === "oncoming" ? 13 + v.speedRel * 8 : v.type === "overtaking" ? own + 7 + Math.random() * 4 : 6;
+      if (v.type === "ahead") v.x = -0.98; // slow vehicle keeps to the left shoulder
+      trafficCooldown = 3.2 + Math.random() * 4.8;
+    }
+    for (let i = traffic.length - 1; i >= 0; i--) {
+      const v = traffic[i];
+      v.d += (v.type === "oncoming" ? -v.mps - own : v.mps - own) * dt;
+      v.z = v.d / VIEW_M;
+      if (moving && v.type === "oncoming" && !v.hit && v.d <= 4.5 && v.d >= -3 && Math.abs(carX - v.x) < 0.34) {
+        v.hit = true;
+        shake = 0.55;
+        if (typeof onObstacleHit === "function") onObstacleHit("traffic");
+      }
+      if (v.d < -14 || v.d > 170) traffic.splice(i, 1);
+    }
+  }
+
+  function endBoarding() {
+    boardingAnim = null;
+    if (window.Scene3D) window.Scene3D.endCine();
+    document.body.classList.remove("cine-on");
+  }
+
+  // Rain, fade and caption over the boarding scene
+  function drawCineOverlay(c) {
+    ctx.strokeStyle = "rgba(205, 226, 230, 0.2)";
+    ctx.lineWidth = 0.9;
+    rain.forEach((r) => {
+      r.y += 0.021 * r.spd;
+      if (r.y > 1) { r.y = -0.05; r.x = Math.random(); }
+      ctx.beginPath();
+      ctx.moveTo(r.x * w, r.y * h);
+      ctx.lineTo(r.x * w - 2, r.y * h + r.len * 0.8);
+      ctx.stroke();
+    });
+    if (c.label) {
+      ctx.font = "600 13px 'Plus Jakarta Sans', sans-serif";
+      const lines = [];
+      let line = "";
+      c.label.split(" ").forEach((word) => {
+        const next = line ? line + " " + word : word;
+        if (ctx.measureText(next).width > w - 72 && line) { lines.push(line); line = word; } else line = next;
+      });
+      lines.push(line);
+      const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 28;
+      const bh = lines.length * 18 + 14;
+      const by = h - bh - 16;
+      ctx.fillStyle = "rgba(6, 12, 12, 0.82)";
+      ctx.beginPath();
+      ctx.roundRect((w - bw) / 2, by, bw, bh, 10);
+      ctx.fill();
+      ctx.fillStyle = "#f0f5f2";
+      ctx.textAlign = "center";
+      lines.forEach((l, i) => ctx.fillText(l, w / 2, by + 21 + i * 18));
+      ctx.textAlign = "start";
+    }
+    const dark = Math.max(1 - c.age / 0.35, 1 - (c.duration - c.age) / 0.35, 0);
+    if (dark > 0) {
+      ctx.fillStyle = `rgba(2, 5, 5, ${Math.min(1, dark).toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+  }
+
   function stepPhysics(dt) {
+    if (mode3d !== is3d()) { mode3d = is3d(); obstacles = []; traffic = []; }
     roadCurve = Math.sin(distancePx * 0.00055) * 0.85 + Math.sin(distancePx * 0.0013) * 0.35;
 
     if (boardingAnim) {
       boardingAnim.age += dt;
-      if (boardingAnim.age >= boardingAnim.duration) boardingAnim = null;
+      if (boardingAnim.age >= boardingAnim.duration) endBoarding();
     }
 
     if (speed > 1) {
       distancePx += speed * dt * 6.5;
       carX += (steer * 1.45 - roadCurve * (speed / 120) * 0.42) * dt;
       carX = Math.max(-1.05, Math.min(1.05, carX));
+    }
 
+    if (mode3d) {
+      step3dRoad(dt);
+    } else if (speed > 1) {
       // Step road obstacles
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const ob = obstacles[i];
@@ -1018,13 +1116,14 @@ window.SceneRenderer = (function () {
   // Returns nearest upcoming hazard (obstacle or oncoming vehicle) for Semi-Auto / Full-Auto avoidance
   function getNearestHazard() {
     let closest = null;
+    const obFar = mode3d ? 0.3 : 0.55, carFar = mode3d ? 0.5 : 0.65, near = mode3d ? -0.02 : 0.04;
     obstacles.forEach((ob) => {
-      if (!ob.hit && ob.z > 0.04 && ob.z < 0.55) {
+      if (!ob.hit && ob.z > near && ob.z < obFar) {
         if (!closest || ob.z < closest.z) closest = { x: ob.x, z: ob.z, kind: ob.kind };
       }
     });
     traffic.forEach((v) => {
-      if (!v.hit && v.type === "oncoming" && v.z > 0.04 && v.z < 0.65) {
+      if (!v.hit && v.type === "oncoming" && v.z > near && v.z < carFar) {
         if (!closest || v.z < closest.z) closest = { x: v.x, z: v.z, kind: "traffic" };
       }
     });
@@ -1044,12 +1143,30 @@ window.SceneRenderer = (function () {
       if (shake > 0) {
         ctx.translate((Math.random() - 0.5) * shake * 12, (Math.random() - 0.5) * shake * 8);
       }
-      const horizonY = h * 0.41;
-      drawNightSkyAndHills(horizonY);
-      drawPerspectiveHighway(horizonY);
-      drawVolumetricFogAndWindshield();
+      if (mode3d) {
+        ctx.clearRect(-20, -20, w + 40, h + 40);
+        const cine = boardingAnim && boardingAnim.cine ? boardingAnim : null;
+        window.Scene3D.size(w, h);
+        window.Scene3D.render({
+          t, dt, theme, lights, speed, steer, carX, roadCurve, shake, traffic, obstacles, cine, stopAhead,
+          metres: distancePx / 23.4, passengers: passengerCount
+        });
+        if (cine) drawCineOverlay(cine);
+        else drawVolumetricFogAndWindshield();
+      } else {
+        const horizonY = h * 0.41;
+        drawNightSkyAndHills(horizonY);
+        drawPerspectiveHighway(horizonY);
+        drawVolumetricFogAndWindshield();
+      }
       ctx.restore();
     } catch (err) {
+      if (mode3d) {
+        console.warn("3D view stopped, using 2D", err);
+        window.Scene3D = null;
+        document.body.classList.remove("has-3d");
+        endBoarding();
+      }
       try { ctx.restore(); } catch {}
     }
   }
@@ -1079,7 +1196,18 @@ window.SceneRenderer = (function () {
         age: 0,
         duration: type === "disembark" ? 4.0 : 3.4
       };
+      if (is3d()) {
+        boardingAnim.duration = window.Scene3D.startCine(type, boardingAnim.names);
+        boardingAnim.cine = true;
+        // The event card waits (see .cine-on in styles.css) until the scene ends or is tapped
+        document.body.classList.add("cine-on");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (type === "vanish") {
+        boardingAnim = null;
+      }
     },
-    resetRoad() { carX = -0.22; obstacles = []; traffic = []; }
+    skipBoardingAnim() { if (boardingAnim) endBoarding(); },
+    setStopAhead(m) { stopAhead = m; },
+    resetRoad() { carX = -0.22; obstacles = []; traffic = []; if (boardingAnim) endBoarding(); }
   };
 })();
