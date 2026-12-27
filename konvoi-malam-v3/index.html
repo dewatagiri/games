@@ -2337,7 +2337,7 @@ html[data-theme="karak"] .car-dashboard {
 .honda-speedo.critical-speed .honda-speedo-val strong,.critical-speed .overspeed-warning{color:#ff8275!important}
 .honda-speedo.overspeed .honda-rpm-fill{background:linear-gradient(90deg,#79d7bc 0%,#e5ba66 50%,#fb6d5f 100%)}
 @keyframes speed-pulse{0%,100%{opacity:1}50%{opacity:.38}}
-.police-banner{position:absolute;z-index:6;top:109px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:#151a24e8;border:1px solid #e9b5c0;border-radius:6px;box-shadow:0 3px 15px #000b;padding:6px 9px;font:800 11px/1.3 system-ui;color:#fff1e8;max-width:75%;text-align:center;pointer-events:none}
+.police-banner{position:absolute;z-index:15;top:109px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:#151a24e8;border:1px solid #e9b5c0;border-radius:6px;box-shadow:0 3px 15px #000b;padding:6px 9px;font:800 11px/1.3 system-ui;color:#fff1e8;max-width:75%;text-align:center;pointer-events:auto}
 .police-lamp{width:14px;height:8px;border-radius:2px;flex:0 0 14px;background:#eca7ad;animation:police-lamp .9s steps(2,end) infinite}
 @keyframes police-lamp{0%,100%{background:#ee635f;box-shadow:0 0 7px #ff4949}50%{background:#70adff;box-shadow:0 0 7px #5698fa}}
 @media(max-width:820px){.police-banner{top:97px;font-size:9px;padding:4px 6px;max-width:70%}.overspeed-warning{font-size:9px}}
@@ -2445,12 +2445,13 @@ html[data-theme="karak"] .car-dashboard {
 
 /* Police alert is a real accessible toggle. Compact mode occupies a small
    left-hand corner above the telemetry instead of the road sightline. */
-button.police-banner{cursor:pointer;touch-action:manipulation;text-align:left}
+button.police-banner{cursor:pointer;pointer-events:auto;touch-action:manipulation;text-align:left;min-height:36px;-webkit-tap-highlight-color:transparent}
+button.police-banner:focus-visible{outline:2px solid #ffdbb0;outline-offset:2px}
 .police-chevron{font-size:16px;line-height:1;color:#ffd4dc;flex:none;margin-left:2px}
-.police-banner.is-compact{top:auto;bottom:44px;left:10px;right:auto;transform:none;max-width:none;width:40px;height:36px;padding:0;justify-content:center;gap:0;border-radius:7px}
+.police-banner.is-compact{top:auto;bottom:44px;left:10px;right:auto;transform:none;max-width:none;width:44px;height:44px;padding:0;justify-content:center;gap:0;border-radius:7px;background:transparent;border-color:transparent;box-shadow:none;pointer-events:auto}
 .police-banner.is-compact #policeStatus,.police-banner.is-compact .police-chevron{display:none}
 .police-banner.is-compact .police-lamp{width:19px;height:12px;flex:0 0 19px}
-@media(max-width:820px){.police-banner.is-compact{left:7px;bottom:40px;width:38px;height:35px}}
+@media(max-width:820px){button.police-banner{min-height:44px}.police-banner.is-compact{left:7px;bottom:40px;width:44px;height:44px}}
 
 </style>
 </head>
@@ -3301,21 +3302,11 @@ window.GAME_DATA = {
         en: "🔴 LIVE STREAM: HITZ FM (English) · All The Hits, All The Time."
       }
     },
-    {
-      id: "fly",
-      freq: "95.8",
-      name: "95.8 FLY FM",
-      langTag: "EN",
-      tagline: "EN · Play The Most Hit Music (Live Stream)",
-      chatter: {
-        ms: "🔴 SIARAN LANGSUNG FLY FM (EN) · Muzik Carta Inggeris.",
-        en: "🔴 LIVE STREAM: FLY FM (English) · Play The Most Hit Music."
-      }
-    },
+    {id:"sabahvfm",freq:"92.7",name:"92.7 SABAH VFM",langTag:"Sabah · Etnik",tagline:"RTM Sabah · Kadazan, Dusun, Bajau, Murut & more",chatter:{ms:"🔴 SABAH VFM · Bahasa, budaya dan muzik etnik Sabah.",en:"🔴 SABAH VFM · Sabah's indigenous languages, culture and music."}},
     {id:"bfm",freq:"89.9",name:"89.9 BFM",langTag:"MY · Business",tagline:"Malaysia · Business, news & current affairs",chatter:{ms:"🔴 BFM 89.9 · Berita perniagaan dan hal ehwal semasa.",en:"🔴 BFM 89.9 · Business news & current affairs."}},
     {id:"ikim",freq:"91.5",name:"91.5 IKIM FM",langTag:"MY · Islam",tagline:"Malaysia · Ilmu, kerohanian & inspirasi",chatter:{ms:"🔴 IKIM FM · Ilmu dan inspirasi Islam.",en:"🔴 IKIM FM · Islamic knowledge & inspiration."}},
     {id:"kexp",freq:"90.3",name:"90.3 KEXP",langTag:"USA · Alt",tagline:"Seattle · Independent music",chatter:{ms:"🔴 KEXP Seattle · Muzik alternatif.",en:"🔴 KEXP Seattle · Independent music."}},
-    {id:"yes933",freq:"93.3",name:"93.3 YES 933",langTag:"SG · 中文",tagline:"Singapore · Mandarin hits",chatter:{ms:"🔴 YES 933 Singapura · Hit Mandarin.",en:"🔴 YES 933 Singapore · Mandarin hits."}},
+    {id:"waiiban",freq:"101.3",name:"101.3 WAI FM IBAN",langTag:"Sarawak · Iban",tagline:"RTM Sarawak · Iban music, culture & community news",chatter:{ms:"🔴 WAI FM IBAN · Muzik, budaya dan berita masyarakat Iban.",en:"🔴 WAI FM IBAN · Iban music, culture and community news."}},
     {id:"class95",freq:"95.0",name:"95.0 CLASS 95",langTag:"SG · EN",tagline:"Singapore · English favourites",chatter:{ms:"🔴 CLASS 95 Singapura · Muzik Inggeris.",en:"🔴 CLASS 95 Singapore · English favourites."}},
     {id:"myfm",freq:"101.8",name:"101.8 MY",langTag:"MY · 中文",tagline:"Malaysia · Mandarin pop",chatter:{ms:"🔴 MY Malaysia · Muzik Mandarin.",en:"🔴 MY Malaysia · Mandarin pop."}},
     {id:"melody",freq:"103.0",name:"103.0 MELODY",langTag:"MY · 中文",tagline:"Malaysia · Mandarin classics & hits",chatter:{ms:"🔴 MELODY Malaysia · Klasik dan hit Mandarin.",en:"🔴 MELODY Malaysia · Mandarin classics & hits."}},
@@ -4062,7 +4053,7 @@ window.SoundEngine = (function () {
     ],
     gegar: revma("5k0z5ssbv4uvv").concat("https://stream.zeno.fm/hiut6cwfoneuv"),
     hitz: revma("488kt4sbv4uvv"),
-    fly: revma("q17aka9mtd3vv"),
+    sabahvfm: ["https://playerservices.streamtheworld.com/api/livestream-redirect/SABAH_VFMAAC.aac"],
     // BFM and IKIM: public broadcaster stream addresses listed in radio directories.
     // Official player links are also available in the radio diagnostics.
     bfm: [
@@ -4072,7 +4063,7 @@ window.SoundEngine = (function () {
     ikim: revma("kz3pdu9wz2nwv"),
     kexp: ["https://kexp.streamguys1.com/kexp160.aac","https://kexp.streamguys1.com/kexp64.aac"],
     // Public broadcaster stream endpoints. Existing eight presets remain unchanged.
-    yes933: ["https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC_SC","https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC.aac"],
+    waiiban: ["https://playerservices.streamtheworld.com/api/livestream-redirect/WAI_FM_IBAN.mp3"],
     class95: ["https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS95AAC_SC","https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS95AAC.aac"],
     myfm: revma("hc3unrtbv4uvv"),
     melody: revma("2u1n6dtbv4uvv"),
@@ -4264,7 +4255,7 @@ window.SoundEngine = (function () {
   function stopPoliceSiren(){
     if(!policeSiren)return;
     const v=policeSiren;policeSiren=null;
-    if(ctx){const t=ctx.currentTime;v.gain.gain.setTargetAtTime(.0001,t,.055);try{v.osc.stop(t+.27);v.lfo.stop(t+.27);}catch{};}
+    if(ctx){const t=ctx.currentTime;v.gain.gain.cancelScheduledValues(t);v.gain.gain.setTargetAtTime(.0001,t,.012);try{v.osc.stop(t+.075);v.lfo.stop(t+.075);}catch{};}
   }
   function policeAudio(active, intensity){
     if(!active||!ambientEnabled||ambientVol<=0||!ctx||!masterGain||ctx.state!=="running"){stopPoliceSiren();return;}
@@ -6552,7 +6543,7 @@ window.SceneRenderer = (function () {
     $("radioDirectLink").textContent=lang==="ms"?"Buka aliran ↗":"Open stream ↗";
     $("radioV2Link").textContent=lang==="ms"?"Uji V2 asal ↗":"Test original V2 ↗";
 
-    const stationSites={bfm:"https://www.bfm.my/",ikim:"https://ikimhub.my/",kexp:"https://www.kexp.org/",yes933:"https://www.mewatch.sg/list/melisten-Stations-787740",class95:"https://www.mewatch.sg/list/melisten-Stations-787740",myfm:"https://my.syok.my/",melody:"https://melody.my/",raaga:"https://raaga.my/",minnal:"https://rtmklik.rtm.gov.my/radio/nasional/minnal-fm"};
+    const stationSites={bfm:"https://www.bfm.my/",ikim:"https://ikimhub.my/",kexp:"https://www.kexp.org/",sabahvfm:"https://radio.rtm.gov.my/station/sabah-v-fm",waiiban:"https://rtmklik.rtm.gov.my/radio/tempatan/wai-fm",class95:"https://www.mewatch.sg/list/melisten-Stations-787740",myfm:"https://my.syok.my/",melody:"https://melody.my/",raaga:"https://raaga.my/",minnal:"https://rtmklik.rtm.gov.my/radio/nasional/minnal-fm"};
     const stationSite=stationSites[stId];
     $("radioStationSite").classList.toggle("hidden",!stationSite);
     if(stationSite)$("radioStationSite").href=stationSite;
@@ -7353,7 +7344,9 @@ window.SceneRenderer = (function () {
 
   function bindEvents() {
     $("policeBanner").addEventListener("click",e=>{
-      e.stopPropagation();policeCompact=!policeCompact;syncPoliceCompact();
+      e.preventDefault();e.stopPropagation();policeCompact=!policeCompact;syncPoliceCompact();
+      const pursuing=Boolean(state?.roadEvents?.pursuit)&&!$("policeBanner").classList.contains("hidden");
+      window.SoundEngine.setPoliceSiren?.(pursuing&&!policeCompact,policeCompact?0:drive.speed>200?1:.72);
       try{localStorage.setItem("konvoi_malam_v3_police_collapsed",policeCompact?"1":"0");}catch{}
     });
 
