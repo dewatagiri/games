@@ -2431,7 +2431,7 @@ html[data-theme="karak"] .car-dashboard {
 </style>
 </head>
 <body>
-<div style="background:#142b33;color:#def0f4;text-align:center;padding:5px 9px;font:600 11px/1.4 system-ui">KONVOI MALAM · V3.5 GITHUB TEST BUILD — Separate test saves. Original V2 remains unchanged.</div>
+<div style="background:#142b33;color:#def0f4;text-align:center;padding:5px 9px;font:600 11px/1.4 system-ui">KONVOI MALAM · V3.5 GITHUB TEST BUILD · 8 radio presets — Separate test saves. Original V2 remains unchanged.</div>
   <div class="app-shell">
     <!-- Persistent Top Bar -->
     <header class="topbar">
@@ -2715,7 +2715,7 @@ html[data-theme="karak"] .car-dashboard {
               <div id="radioPreviewNotice" class="radio-preview-notice hidden">Live radio may be blocked inside an embedded preview. Test the downloaded game in Chrome, or compare V2 below.</div>
               <div class="radio-actions hidden" id="radioActions"><button type="button" class="radio-retry" id="btnRadioRetry">Cuba semula</button><button type="button" class="radio-retry" id="btnRadioAlternate">Aliran alternatif</button></div>
               <details id="radioHelp" class="radio-help"><summary id="radioHelpLabel">Ujian radio</summary><div class="radio-actions"><button type="button" id="btnRadioSpeaker" class="radio-retry">Uji bunyi</button><button type="button" id="btnRadioCopy" class="radio-retry">Salin laporan</button></div><p id="radioDiag" class="radio-diagnostic" aria-live="polite"></p><div class="radio-help-links"><a id="radioDirectLink" href="#" target="_blank" rel="noopener" class="hidden">Open stream ↗</a><a href="https://dewatagiri.github.io/games/konvoi-malam/" target="_blank" rel="noopener" id="radioV2Link">Test original V2 ↗</a></div></details>
-              <div class="radio-external"><a href="https://www.iheart.com/live/z100-1469/" target="_blank" rel="noopener" id="z100Link">USA · Z100 New York ↗</a><span id="z100Note">Laman rasmi · sekatan wilayah mungkin terpakai</span></div>
+              <div class="radio-external"><a href="#" target="_blank" rel="noopener" class="hidden" id="radioStationSite">Laman stesen rasmi ↗</a></div>
               <div class="fm-vol-row">
                 <span class="ctrl-label">📻 <span data-i18n="radioVol">Radio</span></span>
                 <input type="range" id="radioVolSlider" min="0" max="100" step="5" value="70" class="radio-slider" aria-label="FM Radio volume" />
@@ -3287,9 +3287,9 @@ window.GAME_DATA = {
         en: "🔴 LIVE STREAM: FLY FM (English) · Play The Most Hit Music."
       }
     },
-    {id:"wnyc",freq:"93.9",name:"93.9 WNYC",langTag:"USA · News",tagline:"New York · Public radio / news",chatter:{ms:"🔴 WNYC New York · Berita & bual bicara.",en:"🔴 WNYC New York · News & conversation."}},
-    {id:"kexp",freq:"90.3",name:"90.3 KEXP",langTag:"USA · Alt",tagline:"Seattle · Independent music",chatter:{ms:"🔴 KEXP Seattle · Muzik alternatif.",en:"🔴 KEXP Seattle · Independent music."}},
-    {id:"wqxr",freq:"105.9",name:"105.9 WQXR",langTag:"USA · Classical",tagline:"New York · Classical radio",chatter:{ms:"🔴 WQXR New York · Klasik.",en:"🔴 WQXR New York · Classical radio."}}
+    {id:"bfm",freq:"89.9",name:"89.9 BFM",langTag:"MY · Business",tagline:"Malaysia · Business, news & current affairs",chatter:{ms:"🔴 BFM 89.9 · Berita perniagaan dan hal ehwal semasa.",en:"🔴 BFM 89.9 · Business news & current affairs."}},
+    {id:"ikim",freq:"91.5",name:"91.5 IKIM FM",langTag:"MY · Islam",tagline:"Malaysia · Ilmu, kerohanian & inspirasi",chatter:{ms:"🔴 IKIM FM · Ilmu dan inspirasi Islam.",en:"🔴 IKIM FM · Islamic knowledge & inspiration."}},
+    {id:"kexp",freq:"90.3",name:"90.3 KEXP",langTag:"USA · Alt",tagline:"Seattle · Independent music",chatter:{ms:"🔴 KEXP Seattle · Muzik alternatif.",en:"🔴 KEXP Seattle · Independent music."}}
   ],
 
   randomPassengerPool: {
@@ -4011,10 +4011,14 @@ window.SoundEngine = (function () {
     gegar: revma("5k0z5ssbv4uvv").concat("https://stream.zeno.fm/hiut6cwfoneuv"),
     hitz: revma("488kt4sbv4uvv"),
     fly: revma("q17aka9mtd3vv"),
-    // Broadcaster-published third-party stream endpoints (US).
-    wnyc: ["https://fm939.wnyc.org/wnycfm","https://fm939.wnyc.org/wnycfm.aac"],
-    kexp: ["https://kexp.streamguys1.com/kexp160.aac","https://kexp.streamguys1.com/kexp64.aac"],
-    wqxr: ["https://stream.wqxr.org/wqxr","https://stream.wqxr.org/wqxr.aac"]
+    // BFM and IKIM: public broadcaster stream addresses listed in radio directories.
+    // Official player links are also available in the radio diagnostics.
+    bfm: [
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/BFMAAC",
+      "https://playerservices.streamtheworld.com/api/livestream-redirect/BFMAAC_SC"
+    ],
+    ikim: revma("kz3pdu9wz2nwv"),
+    kexp: ["https://kexp.streamguys1.com/kexp160.aac","https://kexp.streamguys1.com/kexp64.aac"]
   };
   let lastError = "";
 
@@ -6355,7 +6359,8 @@ window.SceneRenderer = (function () {
     if (!state) return;
     const route = DATA.routes[state.routeId];
     const stop = route.stops[Math.min(state.legIndex, route.stops.length - 1)];
-    const stId = window.SoundEngine.isRadioOn()?window.SoundEngine.getStationId():(state.stationId || "era");
+    if(!DATA.fmStations.some(item=>item.id===state.stationId))state.stationId="era";
+    const stId = window.SoundEngine.isRadioOn()?window.SoundEngine.getStationId():state.stationId;
     const st = DATA.fmStations.find((x) => x.id === stId) || DATA.fmStations[0];
     const on = window.SoundEngine.isRadioOn();
     const status = window.SoundEngine.getRadioStatus();
@@ -6378,7 +6383,11 @@ window.SceneRenderer = (function () {
     $("radioDirectLink").textContent=lang==="ms"?"Buka aliran ↗":"Open stream ↗";
     $("radioV2Link").textContent=lang==="ms"?"Uji V2 asal ↗":"Test original V2 ↗";
 
-    $("z100Note").textContent=lang==="ms"?"Laman rasmi · sekatan wilayah mungkin terpakai":"Official site · regional restrictions may apply";
+    const stationSites={bfm:"https://www.bfm.my/",ikim:"https://ikimhub.my/",kexp:"https://www.kexp.org/"};
+    const stationSite=stationSites[stId];
+    $("radioStationSite").classList.toggle("hidden",!stationSite);
+    if(stationSite)$("radioStationSite").href=stationSite;
+    $("radioStationSite").textContent=lang==="ms"?"Laman stesen rasmi ↗":"Official station site ↗";
     $("btnRadioAlternate").textContent=lang==="ms"?"Cuba aliran alternatif":"Try alternate stream";
     $("btnRadioPower").classList.toggle("on", on);
     $("btnRadioPower").setAttribute("aria-pressed", String(on));
