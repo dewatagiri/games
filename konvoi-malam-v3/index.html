@@ -3058,7 +3058,7 @@ window.GAME_DATA = {
       headlights: "Lampu",
       lightLow: "Rendah",
       lightFog: "Kabus",
-      radioTitle: "RADIO · MALAYSIA / USA",
+      radioTitle: "RADIO · MY / SG / USA",
       radioVol: "Radio",
       outsideVol: "Luar",
       swWipers: "Pengelap",
@@ -3177,7 +3177,7 @@ window.GAME_DATA = {
       headlights: "Lights",
       lightLow: "Low",
       lightFog: "Fog",
-      radioTitle: "RADIO · MALAYSIA / USA",
+      radioTitle: "RADIO · MY / SG / USA",
       radioVol: "Radio",
       outsideVol: "Outside",
       swWipers: "Wipers",
@@ -3927,7 +3927,7 @@ window.RoadEvents = (() => {
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const random=(a,b)=>a+Math.random()*(b-a);
   function shuffle(){const deck=ghosts.map(g=>g.id);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;}
-  const FIRST_WAIT=25,INTERVAL=300,SCHEDULE_VERSION=2;
+  const FIRST_WAIT=25,INTERVAL=300,SCHEDULE_VERSION=3;
   function ensure(s){
     if(!s.roadEvents)s.roadEvents={version:SCHEDULE_VERSION,wait:FIRST_WAIT,deck:shuffle(),seen:[],count:0,peakSpeed:0,pursuit:false,over200:0,safeTime:0,active:null,caught:false};
     const e=s.roadEvents;
@@ -3935,7 +3935,7 @@ window.RoadEvents = (() => {
     if(!Array.isArray(e.seen))e.seen=[];
     if(!Number.isFinite(e.count))e.count=0;
     if(!Number.isFinite(e.wait))e.wait=e.count?INTERVAL:FIRST_WAIT;
-    if(e.version!==SCHEDULE_VERSION){if(e.count===0&&!e.active)e.wait=Math.min(e.wait,FIRST_WAIT);e.version=SCHEDULE_VERSION;}
+    if(e.version!==SCHEDULE_VERSION){if(!e.active)e.wait=Math.min(e.wait,FIRST_WAIT);e.version=SCHEDULE_VERSION;}
     e.wait=clamp(e.wait,0,INTERVAL);
     return e;
   }
@@ -3953,9 +3953,13 @@ window.RoadEvents = (() => {
     if(speed<4||result.caught)return result;
     // First encounter comes quickly even in Express mode. Thereafter, wait
     // five minutes of real active driving, independent of the speed multiplier.
-    ghostDt=clamp(Number(ghostDt)||0,0,1);
+    ghostDt=clamp(Number(ghostDt)||0,0,2.5);
     const firstMultiplier=e.count===0&&!e.active?clamp(Math.sqrt(scale),1,4):1;
     e.wait=Math.max(0,e.wait-ghostDt*firstMultiplier);
+    // First reveal also has a 1 km driven-distance backstop for Express mode
+    // and clocks slowed by a low-performance renderer. Later waits stay 300s.
+    if(e.count===0&&!e.active){e.firstMeters=(e.firstMeters||0)+speed/3.6*dt*scale;if(e.firstMeters>=1000)e.wait=0;}
+
     if(e.active){
       const a=e.active,g=ghosts.find(v=>v.id===a.id);if(!g){e.active=null;return result;}
       // An apparition is supernatural: it keeps pace with the bus, not fixed to a road tile.
@@ -4862,7 +4866,10 @@ window.SceneRenderer = (function () {
     const a=apparition;if(!a||a.d<0||a.d>145)return;
     const g=window.RoadEvents.ghosts.find(x=>x.id===a.id);if(!g)return;
     const p=Math.max(.025,Math.min(.995,1-a.d/145)),{cx,y,rw}=projectRoadPoint(p,horizonY,h-horizonY);
-    const z=Math.max(9,(9+p*p*141)*g.height/1.7),x=Math.max(z*.25,Math.min(w-z*.25,cx+(a.x/6.6)*rw)),fy=Math.min(y,h*.91)-a.y*z*.55;
+    const z=Math.max(9,(9+p*p*141)*g.height/1.7),rawX=cx+(a.x/6.6)*rw;
+    const q=Math.max(0,Math.min(1,((a.progress||0)-.28)/.36)),near=q*q*(3-2*q);
+    // Keep the close apparition clear of the left-hand mission map on both sizes.
+    const x=Math.max(w*(w<650?.43:.25),Math.min(w*.78,rawX*(1-near)+(w*.5+(a.side||1)*w*.06)*near)),fy=Math.min(y,h*.91)-a.y*z*.55;
     ctx.save();ctx.translate(x,fy);ctx.globalAlpha=.88*a.opacity;ctx.fillStyle=g.color;ctx.strokeStyle=g.color;
     ctx.shadowColor=g.color;ctx.shadowBlur=5;ctx.lineWidth=Math.max(1,z*.07);ctx.lineCap="round";
     const ell=(x,y,rx,ry)=>{ctx.beginPath();ctx.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),0,0,Math.PI*2);ctx.fill();};
@@ -7854,7 +7861,7 @@ window.SceneRenderer = (function () {
     const dt=Math.min(.05,rawDt);
     // Apparition timing uses elapsed visible driving time, not the capped physics
     // timestep, so a slower desktop/mobile frame rate cannot stretch five minutes.
-    const ghostDt=document.hidden?0:rawDt<=1?rawDt:dt;
+    const ghostDt=document.hidden?0:Math.min(rawDt,2.5);
     lastDriveTs = now;
 
     if (state && !$("screenPlay").classList.contains("hidden") && state.phase === "driving" && !document.querySelector(".modal-backdrop:not(.hidden)")) {
