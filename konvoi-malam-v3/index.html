@@ -2488,6 +2488,16 @@ button.police-banner:focus-visible{outline:2px solid #ffdbb0;outline-offset:2px}
 }
 @media(max-width:360px){.logbook-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+/* Reputation is derived from lifetime driven kilometres and completed journeys. */
+.brand-driver-rank{display:flex;align-items:center;gap:6px;min-height:15px;color:#c2d4d0;font:600 10px/1.1 system-ui}
+.rank-stars{color:#f4cd77!important;letter-spacing:.06em;font-family:system-ui,sans-serif!important;white-space:nowrap}
+.brand-driver-rank .rank-stars{font-size:13px}
+.logbook-rank .rank-stars{font-size:15px;line-height:1.1}
+.logbook-rank small{color:#c6d8d5;font:600 9px/1.25 system-ui;overflow-wrap:anywhere}
+.logbook-rank{border-color:#735f3a}
+@media(max-width:820px){.brand-driver-rank{font-size:10px}.brand-driver-rank .rank-stars{font-size:12px}.logbook-rank .rank-stars{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -2500,6 +2510,7 @@ button.police-banner:focus-visible{outline:2px solid #ffdbb0;outline-offset:2px}
         <div class="brand-text">
           <span class="brand-title">KONVOI MALAM</span>
           <span class="brand-sub" id="brandSub">BORNEO NIGHT EXPEDITION</span>
+          <span class="brand-driver-rank" id="brandDriverRank"><span id="brandRankStars" class="rank-stars" aria-hidden="true">☆☆☆☆☆</span><span id="brandRankName">Pelatih</span></span>
         </div>
       </div>
 
@@ -2655,6 +2666,7 @@ button.police-banner:focus-visible{outline:2px solid #ffdbb0;outline-offset:2px}
             <div class="logbook-meter"><span id="logPaxLabel">PENUMPANG</span><strong id="logPax">0</strong></div>
             <div class="logbook-meter"><span id="logGhostLabel">LEMBAGA</span><strong id="logGhost">0 · 0/10</strong></div>
             <div class="logbook-meter"><span id="logLifeTimeLabel">MASA MEMANDU</span><strong id="logLifeTime">0h 00m</strong></div>
+            <div class="logbook-meter logbook-rank"><span id="logRankLabel">REPUTASI</span><strong id="logRankStars" class="rank-stars">☆☆☆☆☆</strong><small id="logRankNext">+1 trip · +40 km</small></div>
           </div>
         </section>
         <div class="steer-mode-bar" id="steerModeBar" role="radiogroup" aria-label="Steering assist mode">
@@ -5882,12 +5894,44 @@ window.SceneRenderer = (function () {
     pendingLog.ghosts++;
     if(id&&!pendingLog.ghostIds.includes(id))pendingLog.ghostIds.push(id);
   }
+  const DRIVER_RANKS=[
+    {trips:0,km:0,ms:"Pelatih",en:"Trainee"},
+    {trips:1,km:40,ms:"Pemandu Baharu",en:"Rookie"},
+    {trips:3,km:150,ms:"Wira Jalan",en:"Road Warrior"},
+    {trips:5,km:500,ms:"Pemandu Berpengalaman",en:"Experienced Driver"},
+    {trips:10,km:1000,ms:"Penjelajah Malam",en:"Night Explorer"},
+    {trips:20,km:2500,ms:"Legenda Malam",en:"Legend of the Night"}
+  ];
+  function driverRank(l){
+    let rank=0;
+    for(let i=1;i<DRIVER_RANKS.length;i++)if(l.trips>=DRIVER_RANKS[i].trips&&l.meters>=DRIVER_RANKS[i].km*1000)rank=i;
+    return rank;
+  }
+  let displayedDriverRank=driverRank(lifetimeLog);
+  function renderDriverRank(l){
+    const rank=driverRank(l),ms=lang==="ms",tier=DRIVER_RANKS[rank],next=DRIVER_RANKS[rank+1];
+    const stars="★".repeat(rank)+"☆".repeat(5-rank),name=ms?tier.ms:tier.en;
+    const fmt=n=>n.toLocaleString(ms?"ms-MY":"en-MY");
+    const trips=next?Math.max(0,next.trips-Math.floor(l.trips)):0,km=next?Math.max(0,Math.ceil(next.km-l.meters/1000)):0;
+    const remaining=next?"+"+fmt(trips)+" "+(ms?"trip":trips===1?"trip":"trips")+" · +"+fmt(km)+" km":(ms?"Tahap maksimum":"Maximum rank");
+    const description=(ms?"Reputasi pemandu: ":"Driver reputation: ")+rank+"/5 · "+name+(next?" · "+(ms?"Bintang seterusnya: ":"Next star: ")+fmt(next.trips)+" "+(ms?"trip selesai":"completed trips")+" + "+fmt(next.km)+" km":"");
+    for(const id of ["brandRankStars","logRankStars"])if($(id).textContent!==stars)$(id).textContent=stars;
+    if($("brandRankName").textContent!==name)$("brandRankName").textContent=name;
+    $("brandDriverRank").setAttribute("aria-label",description);$("brandDriverRank").title=description;
+    $("logRankLabel").textContent=ms?"REPUTASI":"REPUTATION";
+    $("logRankStars").setAttribute("aria-label",description);$("logRankStars").title=description;
+    if($("logRankNext").textContent!==remaining)$("logRankNext").textContent=remaining;
+    $("logRankNext").title=description;
+    if(rank>displayedDriverRank&&state&&!$("screenPlay").classList.contains("hidden"))showToast((ms?"Bintang baharu! ":"New star earned! ")+stars+" · "+name);
+    displayedDriverRank=rank;
+  }
   function logClock(seconds){
     let s=Math.max(0,Math.floor(seconds));
     return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,"0")).join(":");
   }
   function renderDriverLog(){
     const l=mergeDriverLogs(lifetimeLog,pendingLog),ms=lang==="ms";
+    renderDriverRank(l);
     const fmtKm=m=>(m/1000).toLocaleString(ms?"ms-MY":"en-MY",{minimumFractionDigits:1,maximumFractionDigits:1})+" km";
     const fmtInt=n=>Math.floor(n).toLocaleString(ms?"ms-MY":"en-MY");
     const labels={logOdoLabel:"ODOMETER",logTripLabel:"TRIPMETER",logTimeLabel:ms?"MASA TRIP":"TRIP TIME",logTripsLabel:ms?"TRIP SELESAI":"TRIPS DONE",logPaxLabel:ms?"PENUMPANG":"DELIVERED",logGhostLabel:ms?"LEMBAGA":"GHOSTS SEEN",logLifeTimeLabel:ms?"MASA MEMANDU":"DRIVE TIME"};
@@ -7246,7 +7290,7 @@ window.SceneRenderer = (function () {
   function finishRun(victory) {
     if(state.ended)return;
     if(victory)pendingLog.trips++;
-    persistDriverLog();
+    persistDriverLog();renderDriverLog();
     state.ended = true;
     syncRoadWarning(false);
     clearSave();
@@ -7292,6 +7336,7 @@ window.SceneRenderer = (function () {
       <div class="metric-box"><span>${lang==="ms"?"Masa simulasi":"Simulated time"}</span><strong>${elapsedText(state.elapsed)}</strong></div>
       <div class="metric-box"><span>Tripmeter</span><strong>${kmText(tripMeters/1000)} km</strong></div>
       <div class="metric-box"><span>${lang==="ms"?"Masa trip (sesi)":"Trip time (session)"}</span><strong>${logClock(tripSeconds)}</strong></div>
+      <div class="metric-box"><span>${lang==="ms"?"Reputasi pemandu":"Driver reputation"}</span><strong>${"★".repeat(driverRank(mergeDriverLogs(lifetimeLog,pendingLog)))}${"☆".repeat(5-driverRank(mergeDriverLogs(lifetimeLog,pendingLog)))}</strong></div>
       <div class="metric-box"><span>${lang==="ms"?"Bonus jadual selamat":"Safe schedule bonus"}</span><strong>${onSchedule?"+150":"—"}</strong></div>
       <div class="metric-box"><span>${lang === "ms" ? "Tahap" : "Difficulty"}</span><strong>${loc(diff.label)}</strong></div>
       <div class="metric-box"><span>${lang === "ms" ? "Anomali Dielak" : "Anomalies Spotted"}</span><strong>${state.anomaliesAvoided}</strong></div>
@@ -7454,7 +7499,8 @@ window.SceneRenderer = (function () {
       localStorage.removeItem(A2HS_OFF_KEY);
       localStorage.removeItem(LOGBOOK_KEY);
     } catch {}
-    lifetimeLog=emptyDriverLog();pendingLog=emptyDriverLog();tripMeters=0;tripSeconds=0;
+    lifetimeLog=emptyDriverLog();pendingLog=emptyDriverLog();tripMeters=0;tripSeconds=0;displayedDriverRank=0;
+    renderDriverLog();
     state = null;
     unlockedCodex = new Set();
     checkResumeButton();
