@@ -2464,6 +2464,30 @@ button.police-banner:focus-visible{outline:2px solid #ffdbb0;outline-offset:2px}
 .police-banner.is-compact .police-lamp{width:19px;height:12px;flex:0 0 19px}
 @media(max-width:820px){button.police-banner{min-height:44px}.police-banner.is-compact{left:7px;bottom:40px;width:44px;height:44px}}
 
+
+/* Driver logbook: fit into the left-hand dash without moving the right-hand wheel. */
+.driver-mode{max-width:none;align-self:start;padding-top:7px}
+.driver-logbook{min-width:0;margin:0 0 6px;border:1px solid #485c63;border-radius:8px;background:#111d22;padding:5px}
+.logbook-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.logbook-meter{min-width:0;display:flex;flex-direction:column;gap:2px;padding:5px 6px;background:#0e191e;border:1px solid #34494f;border-radius:5px}
+.logbook-meter span{font:700 9px/1.2 system-ui;color:#b5cacc;letter-spacing:.03em;white-space:normal}
+.logbook-meter strong{font:700 14px/1.15 "JetBrains Mono",monospace;font-variant-numeric:tabular-nums;color:#f0f4ef;overflow-wrap:anywhere}
+.logbook-meter.trip-meter{border-color:#57937e;background:#132a25}
+.logbook-meter.trip-meter strong{color:#a6f0cc}
+.logbook-toggle{display:none;align-items:center;gap:6px;width:100%;min-height:36px;border:0;background:transparent;color:#d7ebe6;text-align:left;padding:4px 6px;font:700 12px system-ui;cursor:pointer;touch-action:manipulation}
+#logbookCompact{margin-left:auto;color:#a6eac8;font:700 11px "JetBrains Mono",monospace}
+#logbookChevron{font:700 17px system-ui}
+@media(min-width:821px) and (max-width:1040px){.logbook-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){
+  .driver-view .driver-mode{padding-top:3px;max-width:none}
+  .driver-logbook{padding:1px 4px;margin:0 0 5px}
+  .logbook-toggle{display:flex;min-height:38px}
+  .logbook-stats{grid-template-columns:repeat(3,minmax(0,1fr));padding:3px 0 5px}
+  .driver-logbook:not(.is-expanded) .logbook-stats{display:none}
+  .logbook-meter strong{font-size:13px}
+}
+@media(max-width:360px){.logbook-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -2621,6 +2645,18 @@ button.police-banner:focus-visible{outline:2px solid #ffdbb0;outline-offset:2px}
               </div>
       </div>
       <div class="driver-mode">
+        <section id="driverLogbook" class="driver-logbook" aria-label="Rekod pemandu">
+          <button type="button" id="btnLogbookToggle" class="logbook-toggle" aria-controls="logbookStats" aria-expanded="false"><span id="logbookTitle">Rekod pemandu</span><span id="logbookCompact">0.0 km · 00:00:00</span><span id="logbookChevron" aria-hidden="true">+</span></button>
+          <div id="logbookStats" class="logbook-stats">
+            <div class="logbook-meter"><span id="logOdoLabel">ODOMETER</span><strong id="logOdo">0.0 km</strong></div>
+            <div class="logbook-meter trip-meter"><span id="logTripLabel">TRIPMETER</span><strong id="logTrip">0.0 km</strong></div>
+            <div class="logbook-meter trip-meter"><span id="logTimeLabel">MASA TRIP</span><strong id="logTime">00:00:00</strong></div>
+            <div class="logbook-meter"><span id="logTripsLabel">TRIP SELESAI</span><strong id="logTrips">0</strong></div>
+            <div class="logbook-meter"><span id="logPaxLabel">PENUMPANG</span><strong id="logPax">0</strong></div>
+            <div class="logbook-meter"><span id="logGhostLabel">LEMBAGA</span><strong id="logGhost">0 · 0/10</strong></div>
+            <div class="logbook-meter"><span id="logLifeTimeLabel">MASA MEMANDU</span><strong id="logLifeTime">0h 00m</strong></div>
+          </div>
+        </section>
         <div class="steer-mode-bar" id="steerModeBar" role="radiogroup" aria-label="Steering assist mode">
                 <button class="mode-pill active" data-mode="semi" title="Steer yourself with anti-crash lane guard">🛡️ <span>Semi-Auto</span></button>
                 <button class="mode-pill" data-mode="auto" title="Vehicle steers &amp; cruises automatically">🤖 <span>Full Auto</span></button>
@@ -3143,7 +3179,7 @@ window.GAME_DATA = {
         disclaimerTitle: "Penafian (Disclaimer)",
         disclaimerHtml: "<p><b>Konvoi Malam</b> ialah permainan fiksyen untuk tujuan hiburan dan penceritaan budaya tempatan semata-mata.</p><p>Nama tempat, lebuh raya, dan cerita rakyat Sabah–Sarawak serta Lebuhraya Karak digunakan secara kreatif dan hormat. Ia bukan panduan keselamatan jalan raya, nasihat perjalanan, atau gambaran fakta sebenar mana-mana komuniti atau pengendali pengangkutan.</p><p><b>Keselamatan jalan raya:</b> Jangan sekali-kali bermain atau menggunakan telefon semasa memandu kenderaan sebenar.</p>",
         privacyTitle: "Privasi & Data Anda",
-        privacyHtml: "<p><b>Segalanya kekal pada peranti anda.</b> Tiada akaun, tiada pendaftaran, dan tiada pelayan awan yang mengumpul data peribadi anda.</p><p>Kemajuan perjalanan dan Buku Catatan disimpan dalam storan tempatan pelayar anda (<code>localStorage</code>) sahaja dan tidak pernah dihantar kepada kami. Pendekatan ini selaras dengan semangat Akta Perlindungan Data Peribadi 2010 (PDPA) Malaysia.</p><p>Jika anda mengosongkan data pelayar atau menekan butang padam di bawah, kemajuan simpanan tempatan akan dipadamkan.</p>",
+        privacyHtml: "<p><b>Segalanya kekal pada peranti anda.</b> Tiada akaun, tiada pendaftaran, dan tiada pelayan awan yang mengumpul data peribadi anda.</p><p>Kemajuan perjalanan, Buku Catatan dan rekod pemandu disimpan dalam storan tempatan pelayar anda (<code>localStorage</code>) sahaja dan tidak pernah dihantar kepada kami. Pendekatan ini selaras dengan semangat Akta Perlindungan Data Peribadi 2010 (PDPA) Malaysia.</p><p>Jika anda mengosongkan data pelayar atau menekan butang padam di bawah, kemajuan simpanan tempatan akan dipadamkan.</p>",
         termsTitle: "Terma Penggunaan",
         termsHtml: "<p>Anda boleh bermain <b>Konvoi Malam</b> secara percuma untuk kegunaan peribadi. Permainan ini disediakan “seadanya” (<em>as is</em>) tanpa sebarang jaminan.</p><p>Sumbangan melalui Akaun QR (DuitNow / Wise) adalah sukarela sepenuhnya dan permainan kekal percuma untuk semua pemain.</p>"
       }
@@ -3263,7 +3299,7 @@ window.GAME_DATA = {
         disclaimerTitle: "Disclaimer",
         disclaimerHtml: "<p><b>Konvoi Malam</b> is a fictional game created purely for entertainment and celebration of Malaysian folklore.</p><p>Place names, highways, and regional stories from Sabah, Sarawak, and Old Karak are used affectionately in a fictional setting. This app is not driving, travel, or safety advice and does not represent any real transport operator.</p><p><b>Road safety:</b> Never play or look at your phone while driving a real vehicle.</p>",
         privacyTitle: "Privacy & Your Data",
-        privacyHtml: "<p><b>Everything stays on this device.</b> No account, no sign-up, and no cloud server collecting your personal data.</p><p>Your expedition save and Field Codex live strictly in your browser’s local storage (<code>localStorage</code>) and are never sent to us—designed to respect Malaysia’s PDPA 2010.</p><p>Clearing browser storage or tapping Delete below permanently removes your local progress.</p>",
+        privacyHtml: "<p><b>Everything stays on this device.</b> No account, no sign-up, and no cloud server collecting your personal data.</p><p>Your expedition save, Field Codex and driver logbook live strictly in your browser’s local storage (<code>localStorage</code>) and are never sent to us—designed to respect Malaysia’s PDPA 2010.</p><p>Clearing browser storage or tapping Delete below permanently removes your local progress.</p>",
         termsTitle: "Terms of Use",
         termsHtml: "<p>You may play <b>Konvoi Malam</b> free of charge for personal use. It is provided “as is” without warranties of any kind.</p><p>Any support via the Account QR (DuitNow / Wise) is completely optional—the game remains free for everyone.</p>"
       }
@@ -5809,6 +5845,69 @@ window.SceneRenderer = (function () {
   const A2HS_OFF_KEY = "konvoi_malam_v3_a2hs_off";
   const APP_URL = "https://dewatagiri.github.io/games/konvoi-malam-v3/";
 
+  const LOGBOOK_KEY = "konvoi_malam_v3_driver_log_v1";
+  const emptyDriverLog=()=>({meters:0,trips:0,passengers:0,ghosts:0,ghostIds:[],driveSeconds:0});
+  const driverLogNum=v=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;
+  function readDriverLog(){
+    const z=emptyDriverLog();
+    try{
+      const v=JSON.parse(localStorage.getItem(LOGBOOK_KEY)||"null");
+      if(!v||typeof v!=="object")return z;
+      for(const k of ["meters","trips","passengers","ghosts","driveSeconds"])z[k]=driverLogNum(v[k]);
+      z.ghostIds=Array.isArray(v.ghostIds)?[...new Set(v.ghostIds.filter(v=>typeof v==="string"))].slice(0,10):[];
+    }catch{}
+    return z;
+  }
+  let lifetimeLog=readDriverLog(),pendingLog=emptyDriverLog(),tripMeters=0,tripSeconds=0,logbookExpanded=false;
+  function mergeDriverLogs(a,b){
+    const z=emptyDriverLog();
+    for(const k of ["meters","trips","passengers","ghosts","driveSeconds"])z[k]=a[k]+b[k];
+    z.ghostIds=[...new Set([...a.ghostIds,...b.ghostIds])].slice(0,10);
+    return z;
+  }
+  function persistDriverLog(){
+    if(!pendingLog.meters&&!pendingLog.trips&&!pendingLog.passengers&&!pendingLog.ghosts&&!pendingLog.driveSeconds&&!pendingLog.ghostIds.length)return;
+    try{
+      const merged=mergeDriverLogs(readDriverLog(),pendingLog);
+      localStorage.setItem(LOGBOOK_KEY,JSON.stringify(merged));
+      lifetimeLog=merged;pendingLog=emptyDriverLog();
+    }catch{} // Retain unsaved increments in memory if storage is unavailable.
+  }
+  function logActualDrive(deltaMeters,seconds){
+    if(!Number.isFinite(deltaMeters)||deltaMeters<=0)return;
+    pendingLog.meters+=deltaMeters;tripMeters+=deltaMeters;
+    pendingLog.driveSeconds+=Math.max(0,Number(seconds)||0);
+  }
+  function logGhostSeen(id){
+    pendingLog.ghosts++;
+    if(id&&!pendingLog.ghostIds.includes(id))pendingLog.ghostIds.push(id);
+  }
+  function logClock(seconds){
+    let s=Math.max(0,Math.floor(seconds));
+    return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,"0")).join(":");
+  }
+  function renderDriverLog(){
+    const l=mergeDriverLogs(lifetimeLog,pendingLog),ms=lang==="ms";
+    const fmtKm=m=>(m/1000).toLocaleString(ms?"ms-MY":"en-MY",{minimumFractionDigits:1,maximumFractionDigits:1})+" km";
+    const fmtInt=n=>Math.floor(n).toLocaleString(ms?"ms-MY":"en-MY");
+    const labels={logOdoLabel:"ODOMETER",logTripLabel:"TRIPMETER",logTimeLabel:ms?"MASA TRIP":"TRIP TIME",logTripsLabel:ms?"TRIP SELESAI":"TRIPS DONE",logPaxLabel:ms?"PENUMPANG":"DELIVERED",logGhostLabel:ms?"LEMBAGA":"GHOSTS SEEN",logLifeTimeLabel:ms?"MASA MEMANDU":"DRIVE TIME"};
+    for(const [id,v] of Object.entries(labels))$(id).textContent=v;
+    const values={logOdo:fmtKm(l.meters),logTrip:fmtKm(tripMeters),logTime:logClock(tripSeconds),logTrips:fmtInt(l.trips),logPax:fmtInt(l.passengers),logGhost:fmtInt(l.ghosts)+" · "+l.ghostIds.length+"/10",logLifeTime:elapsedText(l.driveSeconds)};
+    for(const [id,v] of Object.entries(values))if($(id).textContent!==v)$(id).textContent=v;
+    $("logbookTitle").textContent=ms?"Rekod pemandu":"Driver logbook";
+    $("logbookCompact").textContent=values.logTrip+" · "+values.logTime;
+    $("driverLogbook").setAttribute("aria-label",ms?"Rekod pemandu":"Driver logbook");
+    $("logOdo").title=ms?"Jarak dipandu seumur permainan":"Lifetime driven distance";
+    $("logTrip").title=ms?"Jarak sejak membuka permainan; tidak termasuk lompatan peta":"Distance since opening; excludes map jumps";
+    $("logTime").title=ms?"Masa sesi aktif termasuk hentian; tidak termasuk masa di latar belakang":"Active session time including stops; excludes background time";
+    $("logLifeTime").title=ms?"Masa sebenar memandu sepanjang permainan":"Lifetime real driving time";
+  }
+  function syncDriverLogMobile(){
+    $("driverLogbook").classList.toggle("is-expanded",logbookExpanded);
+    $("btnLogbookToggle").setAttribute("aria-expanded",String(logbookExpanded));
+    $("logbookChevron").textContent=logbookExpanded?"−":"+";
+  }
+
   let lang = "ms";
   let selectedRoute = "borneo";
   let selectedDiff = "intermediate";
@@ -5881,6 +5980,7 @@ window.SceneRenderer = (function () {
     if(event.started){showToast(lang==="ms"?"Polis mengejar! Kurangkan kelajuan.":"Police pursuit! Reduce your speed.");saveState();}
     if(event.cleared){showToast(lang==="ms"?"Pengejaran tamat. Pandu dengan selamat.":"Pursuit ended. Drive safely.");saveState();}
     if(event.seen){
+      logGhostSeen(event.seen.id);
       unlockCodex("road_"+event.seen.id);
       showToast((lang==="ms"?"Lembaga dikesan: ":"Apparition sighted: ")+event.seen.name);
       saveState();
@@ -5898,7 +5998,7 @@ window.SceneRenderer = (function () {
     return r.stops[i]+(r.stops[Math.min(i+1,r.stops.length-1)]-r.stops[i])*drive.legProgress/100;
   }
   function syncLocation(){
-    if(!state)return;const r=RouteGeo.routes[state.routeId],d=currentMeters(),route=DATA.routes[state.routeId],diff=DATA.difficulties[state.diffId];
+    if(!state)return;renderDriverLog();const r=RouteGeo.routes[state.routeId],d=currentMeters(),route=DATA.routes[state.routeId],diff=DATA.difficulties[state.diffId];
     window.SceneRenderer.setRouteProgress(state.routeId,d,timeScale);
     const f=RouteGeo.feature(state.routeId,d,"tunnel")||RouteGeo.feature(state.routeId,d,"bridge")||RouteGeo.feature(state.routeId,d,"town");
     $("locationSign").textContent=f?f.name:"";$("locationSign").classList.toggle("hidden",!f||$("screenPlay").classList.contains("hidden"));
@@ -6129,11 +6229,12 @@ window.SceneRenderer = (function () {
   }
 
   function saveState() {
-    if (!state||state.ended) return;
+    if (!state||state.ended) {persistDriverLog();return;}
     try {
       state.legProgress=drive.legProgress;
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     } catch {}
+    persistDriverLog();
   }
 
   function clearSave() {
@@ -6169,7 +6270,7 @@ window.SceneRenderer = (function () {
   }
 
   function applyI18n() {
-    syncMissionPanel();syncCruiseUI();syncTiltUI();syncPoliceCompact();
+    syncMissionPanel();syncCruiseUI();syncTiltUI();syncPoliceCompact();renderDriverLog();syncDriverLogMobile();
     $("missionBrief").textContent=lang==="ms"?"Misi: tiba selamat, hantar penumpang sah dan elak anomali. Skor: +100 segmen selamat · +50 penumpang sampai · +180 halau lembaga · −50 pelanggaran.":"Mission: arrive safely, deliver valid passengers and spot anomalies. Score: +100 safe leg · +50 delivered rider · +180 ghost banished · −50 collision.";
     document.documentElement.lang = lang;
     $("btnLang").textContent = lang === "ms" ? "BM" : "EN";
@@ -6203,6 +6304,7 @@ window.SceneRenderer = (function () {
     }
     $("telemetryStrip").classList.toggle("hidden", !isPlay);
     $("driverDeck").classList.toggle("hidden",!isPlay);
+    if(isPlay)renderDriverLog();
     $("missionHud").classList.toggle("hidden", !isPlay);if(!isPlay)$("locationSign").classList.add("hidden");
     $("swHorn").classList.toggle("hidden",!isPlay);
     if ($("btnStagePassengers")) $("btnStagePassengers").classList.toggle("hidden", !isPlay);
@@ -6299,6 +6401,7 @@ window.SceneRenderer = (function () {
   }
 
   function createNewRun(routeId, diffId) {
+    persistDriverLog();
     const diff = DATA.difficulties[diffId];
     const route = DATA.routes[routeId];
     const encounterOrder = route.encounters.map((e) => e.id);
@@ -6515,6 +6618,7 @@ window.SceneRenderer = (function () {
     state.money += tipTotal;
     state.score += leaving.length * 50;
     state.delivered=(state.delivered||0)+leaving.length;
+    pendingLog.passengers+=leaving.length;
     const names = leaving.map((p) => p.name).join(", ");
     const label = lang === "ms"
       ? `🚶 Turun di ${stopName}: ${names}`
@@ -7140,6 +7244,9 @@ window.SceneRenderer = (function () {
   }
 
   function finishRun(victory) {
+    if(state.ended)return;
+    if(victory)pendingLog.trips++;
+    persistDriverLog();
     state.ended = true;
     syncRoadWarning(false);
     clearSave();
@@ -7183,6 +7290,8 @@ window.SceneRenderer = (function () {
       <div class="metric-box"><span>${lang==="ms"?"Jarak dilangkau":"Map jump distance"}</span><strong>${kmText(state.skippedKm||0)} km</strong></div>
       <div class="metric-box"><span>${lang==="ms"?"Penumpang terlepas":"Missed drop-offs"}</span><strong>${state.missedDropoffs||0}</strong></div>
       <div class="metric-box"><span>${lang==="ms"?"Masa simulasi":"Simulated time"}</span><strong>${elapsedText(state.elapsed)}</strong></div>
+      <div class="metric-box"><span>Tripmeter</span><strong>${kmText(tripMeters/1000)} km</strong></div>
+      <div class="metric-box"><span>${lang==="ms"?"Masa trip (sesi)":"Trip time (session)"}</span><strong>${logClock(tripSeconds)}</strong></div>
       <div class="metric-box"><span>${lang==="ms"?"Bonus jadual selamat":"Safe schedule bonus"}</span><strong>${onSchedule?"+150":"—"}</strong></div>
       <div class="metric-box"><span>${lang === "ms" ? "Tahap" : "Difficulty"}</span><strong>${loc(diff.label)}</strong></div>
       <div class="metric-box"><span>${lang === "ms" ? "Anomali Dielak" : "Anomalies Spotted"}</span><strong>${state.anomaliesAvoided}</strong></div>
@@ -7343,7 +7452,9 @@ window.SceneRenderer = (function () {
       localStorage.removeItem(SAVE_KEY);
       localStorage.removeItem(CODEX_KEY);
       localStorage.removeItem(A2HS_OFF_KEY);
+      localStorage.removeItem(LOGBOOK_KEY);
     } catch {}
+    lifetimeLog=emptyDriverLog();pendingLog=emptyDriverLog();tripMeters=0;tripSeconds=0;
     state = null;
     unlockedCodex = new Set();
     checkResumeButton();
@@ -7354,6 +7465,9 @@ window.SceneRenderer = (function () {
   }
 
   function bindEvents() {
+    $("btnLogbookToggle").addEventListener("click",()=>{logbookExpanded=!logbookExpanded;syncDriverLogMobile();});
+    window.addEventListener("storage",e=>{if(e.key===LOGBOOK_KEY){lifetimeLog=readDriverLog();renderDriverLog();}});
+    window.addEventListener("pagehide",saveState);
     $("policeBanner").addEventListener("click",e=>{
       e.preventDefault();e.stopPropagation();policeCompact=!policeCompact;syncPoliceCompact();
       const pursuing=Boolean(state?.roadEvents?.pursuit)&&!$("policeBanner").classList.contains("hidden");
@@ -7388,7 +7502,7 @@ window.SceneRenderer = (function () {
     }
     bindMapPointer("routeMapCanvas",false);bindMapPointer("routeElevationCanvas",true);
     $("timeScale").onchange=e=>{timeScale=Number(e.target.value);syncLocation();};
-    document.addEventListener("visibilitychange",()=>{if(document.hidden&&state&&!state.ended)saveState();});
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)saveState();});
     // Route cards
     document.querySelectorAll("#routeGrid .route-card").forEach((card) => {
       card.addEventListener("click", () => {
@@ -7865,6 +7979,7 @@ window.SceneRenderer = (function () {
     // timestep, so a slower desktop/mobile frame rate cannot stretch five minutes.
     const ghostDt=document.hidden?0:Math.min(rawDt,2.5);
     lastDriveTs = now;
+    if(state&&!state.ended&&!document.hidden&&!$("screenPlay").classList.contains("hidden"))tripSeconds+=ghostDt;
 
     if (state && !$("screenPlay").classList.contains("hidden") && state.phase === "driving" && !document.querySelector(".modal-backdrop:not(.hidden)")) {
       state.elapsed=(state.elapsed||0)+dt*timeScale;
@@ -7942,7 +8057,10 @@ window.SceneRenderer = (function () {
       if (drive.speed > 4) {
         const legKm = legLen;
         // Smooth highway cruise feel: ~32–44s per leg at 65–95 km/h
+        const previousProgress=drive.legProgress;
         drive.legProgress = Math.min(100, drive.legProgress + (drive.speed / 3.6 * timeScale * dt)/(legKm*10));
+        // Count only distance advanced by physics, never map jumps, checkpoint changes or loaded saves.
+        logActualDrive((drive.legProgress-previousProgress)*legKm*10,ghostDt);
         const curKm = kmText(fromStop.km + (toStop.km - fromStop.km) * (drive.legProgress / 100));
 
         $("teleDist").textContent = `${curKm} / ${route.totalKm} km`;
