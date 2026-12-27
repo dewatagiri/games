@@ -7,7 +7,7 @@
   <meta name="description" content="Tactical night-convoy survival and mystery deduction game across Sabah–Sarawak Borneo Highlands and the 1977 Old Karak Highway." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Konvoi Malam V3" />
-  <meta property="og:description" content="A night-convoy driving &amp; mystery web game across Borneo Mist and Old Karak 1977, with live Malaysian and US radio presets built in. Play on PC or phone." />
+  <meta property="og:description" content="A night-convoy driving &amp; mystery web game across Borneo Mist and Old Karak 1977, with live Malaysian, Singaporean and US radio presets built in. Play on PC or phone." />
   <meta property="og:url" content="https://dewatagiri.github.io/games/konvoi-malam-v3/" />
   <meta property="og:image" content="https://dewatagiri.github.io/games/konvoi-malam/cover.png" />
   <meta property="og:image:width" content="1200" />
@@ -2435,10 +2435,27 @@ html[data-theme="karak"] .car-dashboard {
 .tilt-status{color:#b8d8d5;font-size:11px;line-height:1.3;flex:1;min-width:105px}
 @media (pointer:coarse),(max-width:820px){.tilt-controls{display:flex}}
 
+
+/* Fourteen radio presets stay compact. Phone users can scroll this list without moving the cockpit. */
+.fm-preset-btn{min-width:0;min-height:36px;gap:4px}
+.fm-preset-btn strong{min-width:0;overflow-wrap:anywhere}
+.fm-preset-lang{flex:none;white-space:nowrap;font-size:10px}
+@media(max-width:820px){.fm-presets{max-height:196px;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;scrollbar-color:#789f95 #101d22}.fm-preset-btn{min-height:40px}}
+.mission-hud .mission-stats{flex-wrap:wrap}
+
+/* Police alert is a real accessible toggle. Compact mode occupies a small
+   left-hand corner above the telemetry instead of the road sightline. */
+button.police-banner{cursor:pointer;touch-action:manipulation;text-align:left}
+.police-chevron{font-size:16px;line-height:1;color:#ffd4dc;flex:none;margin-left:2px}
+.police-banner.is-compact{top:auto;bottom:44px;left:10px;right:auto;transform:none;max-width:none;width:40px;height:36px;padding:0;justify-content:center;gap:0;border-radius:7px}
+.police-banner.is-compact #policeStatus,.police-banner.is-compact .police-chevron{display:none}
+.police-banner.is-compact .police-lamp{width:19px;height:12px;flex:0 0 19px}
+@media(max-width:820px){.police-banner.is-compact{left:7px;bottom:40px;width:38px;height:35px}}
+
 </style>
 </head>
 <body>
-<div style="background:#142b33;color:#def0f4;text-align:center;padding:5px 9px;font:600 11px/1.4 system-ui">KONVOI MALAM · V3 · EKSPEDISI MALAM</div>
+<div style="background:#142b33;color:#def0f4;text-align:center;padding:5px 9px;font:600 11px/1.4 system-ui">KONVOI MALAM · V3 · EKSPEDISI MALAM · 14 RADIO PRESETS</div>
   <div class="app-shell">
     <!-- Persistent Top Bar -->
     <header class="topbar">
@@ -2480,7 +2497,7 @@ html[data-theme="karak"] .car-dashboard {
       </button>
 
       <button type="button" class="stage-horn hidden" id="swHorn" title="Hold horn (H)" aria-label="Hold horn" aria-pressed="false"><span aria-hidden="true">🔊</span><span data-i18n="swHorn">Hon</span></button>
-      <div id="policeBanner" class="police-banner hidden" role="status"><span class="police-lamp"></span><span id="policeStatus">POLIS · PERLAHANKAN KENDERAAN</span></div>
+      <button type="button" id="policeBanner" class="police-banner hidden" aria-expanded="true" title="Kecilkan banner polis"><span class="police-lamp" aria-hidden="true"></span><span id="policeStatus" aria-live="polite">POLIS · PERLAHANKAN KENDERAAN</span><span class="police-chevron" aria-hidden="true">−</span></button>
       <aside class="mission-hud hidden" id="missionHud">
         <div class="mission-top"><span id="missionLabel">SKOR</span><strong id="missionScore">0 pts</strong>
           <button id="btnRouteMap" class="mission-map-icon" type="button" aria-label="Peta perjalanan" title="Peta perjalanan">▧ <span id="mapBtnLabel" class="sr-only">Peta perjalanan</span></button>
@@ -2488,7 +2505,7 @@ html[data-theme="karak"] .car-dashboard {
         <div id="missionDetails">
           <div id="missionDestination" class="mission-destination"></div>
           <div id="missionTarget" class="mission-target"></div><div class="mission-track"><span id="missionBar"></span></div>
-          <div class="mission-stats"><span id="missionDistance">0%</span><span id="missionDelivered">0 pax</span><span id="missionGhosts">0 👻</span></div>
+          <div class="mission-stats"><span id="missionDistance">0%</span><span id="missionDelivered">0 pax</span><span id="missionGhosts">0 👻</span><span id="missionRoadSeen" title="Lembaga jalan">👁 0/10</span></div>
           <span class="mission-difficulty sr-only" id="valDiffBadge">SEDERHANA</span>
           <button class="mini-map-btn" id="btnMiniMap" type="button" aria-label="Open live journey map"><canvas id="miniRouteMap" aria-hidden="true"></canvas></button>
           <div class="mini-elevation-label"><span id="miniElevationLabel">ALT</span><strong id="miniElevationValue">— m</strong></div>
@@ -3297,7 +3314,13 @@ window.GAME_DATA = {
     },
     {id:"bfm",freq:"89.9",name:"89.9 BFM",langTag:"MY · Business",tagline:"Malaysia · Business, news & current affairs",chatter:{ms:"🔴 BFM 89.9 · Berita perniagaan dan hal ehwal semasa.",en:"🔴 BFM 89.9 · Business news & current affairs."}},
     {id:"ikim",freq:"91.5",name:"91.5 IKIM FM",langTag:"MY · Islam",tagline:"Malaysia · Ilmu, kerohanian & inspirasi",chatter:{ms:"🔴 IKIM FM · Ilmu dan inspirasi Islam.",en:"🔴 IKIM FM · Islamic knowledge & inspiration."}},
-    {id:"kexp",freq:"90.3",name:"90.3 KEXP",langTag:"USA · Alt",tagline:"Seattle · Independent music",chatter:{ms:"🔴 KEXP Seattle · Muzik alternatif.",en:"🔴 KEXP Seattle · Independent music."}}
+    {id:"kexp",freq:"90.3",name:"90.3 KEXP",langTag:"USA · Alt",tagline:"Seattle · Independent music",chatter:{ms:"🔴 KEXP Seattle · Muzik alternatif.",en:"🔴 KEXP Seattle · Independent music."}},
+    {id:"yes933",freq:"93.3",name:"93.3 YES 933",langTag:"SG · 中文",tagline:"Singapore · Mandarin hits",chatter:{ms:"🔴 YES 933 Singapura · Hit Mandarin.",en:"🔴 YES 933 Singapore · Mandarin hits."}},
+    {id:"class95",freq:"95.0",name:"95.0 CLASS 95",langTag:"SG · EN",tagline:"Singapore · English favourites",chatter:{ms:"🔴 CLASS 95 Singapura · Muzik Inggeris.",en:"🔴 CLASS 95 Singapore · English favourites."}},
+    {id:"myfm",freq:"101.8",name:"101.8 MY",langTag:"MY · 中文",tagline:"Malaysia · Mandarin pop",chatter:{ms:"🔴 MY Malaysia · Muzik Mandarin.",en:"🔴 MY Malaysia · Mandarin pop."}},
+    {id:"melody",freq:"103.0",name:"103.0 MELODY",langTag:"MY · 中文",tagline:"Malaysia · Mandarin classics & hits",chatter:{ms:"🔴 MELODY Malaysia · Klasik dan hit Mandarin.",en:"🔴 MELODY Malaysia · Mandarin classics & hits."}},
+    {id:"raaga",freq:"99.3",name:"99.3 RAAGA",langTag:"MY · தமிழ்",tagline:"Malaysia · Tamil hits",chatter:{ms:"🔴 RAAGA Malaysia · Muzik Tamil.",en:"🔴 RAAGA Malaysia · Tamil hits."}},
+    {id:"minnal",freq:"92.3",name:"92.3 MINNAL",langTag:"MY · தமிழ்",tagline:"RTM Malaysia · Tamil music & culture",chatter:{ms:"🔴 MINNALfm RTM · Muzik dan budaya Tamil.",en:"🔴 MINNALfm RTM · Tamil music & culture."}}
   ],
 
   randomPassengerPool: {
@@ -3904,16 +3927,19 @@ window.RoadEvents = (() => {
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const random=(a,b)=>a+Math.random()*(b-a);
   function shuffle(){const deck=ghosts.map(g=>g.id);for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;}
+  const FIRST_WAIT=25,INTERVAL=300,SCHEDULE_VERSION=2;
   function ensure(s){
-    if(!s.roadEvents)s.roadEvents={wait:300,deck:shuffle(),seen:[],count:0,peakSpeed:0,pursuit:false,over200:0,safeTime:0,active:null,caught:false};
-    // Keep saved encounter countdown within the five-minute interval.
+    if(!s.roadEvents)s.roadEvents={version:SCHEDULE_VERSION,wait:FIRST_WAIT,deck:shuffle(),seen:[],count:0,peakSpeed:0,pursuit:false,over200:0,safeTime:0,active:null,caught:false};
     const e=s.roadEvents;
-    if(!Number.isFinite(e.wait))e.wait=300;
-    e.wait=clamp(e.wait,0,300);
+    if(!Array.isArray(e.deck))e.deck=shuffle();
+    if(!Array.isArray(e.seen))e.seen=[];
+    if(!Number.isFinite(e.count))e.count=0;
+    if(!Number.isFinite(e.wait))e.wait=e.count?INTERVAL:FIRST_WAIT;
+    if(e.version!==SCHEDULE_VERSION){if(e.count===0&&!e.active)e.wait=Math.min(e.wait,FIRST_WAIT);e.version=SCHEDULE_VERSION;}
+    e.wait=clamp(e.wait,0,INTERVAL);
     return e;
   }
-  const INTERVAL=300;
-  function step(s,speed,dt,scale=1,remaining=Infinity){
+  function step(s,speed,dt,scale=1,remaining=Infinity,ghostDt=dt){
     const e=ensure(s),result={started:false,cleared:false,caught:false,seen:null,appeared:false,near:false};
     e.peakSpeed=Math.max(e.peakSpeed||0,Math.round(speed));
     if(speed>=160&&!e.pursuit){e.pursuit=true;e.safeTime=0;result.started=true;}
@@ -3925,39 +3951,44 @@ window.RoadEvents = (() => {
       if(e.safeTime>=6-1e-7){e.pursuit=false;e.safeTime=0;e.over200=0;result.cleared=true;}
     }
     if(speed<4||result.caught)return result;
-    // Real active-driving seconds, independent of the selected journey time multiplier.
-    e.wait=Math.max(0,e.wait-dt);
+    // First encounter comes quickly even in Express mode. Thereafter, wait
+    // five minutes of real active driving, independent of the speed multiplier.
+    ghostDt=clamp(Number(ghostDt)||0,0,1);
+    const firstMultiplier=e.count===0&&!e.active?clamp(Math.sqrt(scale),1,4):1;
+    e.wait=Math.max(0,e.wait-ghostDt*firstMultiplier);
     if(e.active){
       const a=e.active,g=ghosts.find(v=>v.id===a.id);if(!g){e.active=null;return result;}
       // An apparition is supernatural: it keeps pace with the bus, not fixed to a road tile.
       // Three beats: discover it, watch it stalk the coach, then a close approach and disappearance.
       a.duration=clamp(a.duration||18,16,20);
       const prev=(a.age||0)/a.duration;
-      a.age=Math.min(a.duration,(a.age||0)+dt);
+      a.age=Math.min(a.duration,(a.age||0)+ghostDt);
       const p=a.progress=a.age/a.duration;
       const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v);};
       const mix=(x,y,v)=>x+(y-x)*v;
       const cross=["cross","hop","dart","crawl"].includes(g.motion);
-      a.d=p<.25?mix(a.startD,38,smooth(p/.25)):p<.60?mix(38,21,smooth((p-.25)/.35)):p<.84?mix(21,6.8,smooth((p-.60)/.24)):mix(6.8,9,smooth((p-.84)/.16));
-      const approach=smooth((p-.10)/.6);
+      a.d=p<.20?mix(a.startD,24,smooth(p/.20)):p<.48?mix(24,12,smooth((p-.20)/.28)):p<.66?mix(12,5.8,smooth((p-.48)/.18)):p<.86?5.8+.35*Math.sin(a.age):mix(5.8,9,smooth((p-.86)/.14));
+      const approach=smooth((p-.10)/.50);
       // Crossings stay in the driver's field of view; each spirit uses its own gait.
-      const crossing=smooth((p-.43)/.42);
-      a.x=cross?mix(a.side*7.5,-a.side*1.7,crossing)*mix(1,.80,approach):mix(a.side*7.5,a.side*1.35,approach)+Math.sin(a.age*.8)*.22;
+      const crossing=smooth((p-.23)/.43);
+      a.x=cross?mix(a.side*5.7,-a.side*1.1,crossing)*mix(1,.80,approach):mix(a.side*5.7,a.side*.9,approach)+Math.sin(a.age*.8)*.22;
       a.y=g.motion==="hop"?Math.abs(Math.sin(a.age*3.8))*.9:g.motion==="float"?1.5+.23*Math.sin(a.age*2):g.motion==="glide"?.24+.075*Math.sin(a.age):0;
+      if(g.look==="child"||g.look==="crawler")a.y+=approach*.65;
       a.yaw=cross?-a.side*Math.PI*.44*(1-smooth((p-.52)/.26)):Math.sin(a.age*.38)*.12;
-      const flicker=.93+.065*Math.sin(a.age*4.5)+.005*Math.sin(a.age*17);
-      a.opacity=clamp(smooth(p/.09)*flicker*(1-smooth((p-.87)/.13)),0,1);
-      if(prev<.70&&p>=.70)result.near=true;
+      const flicker=.965+.030*Math.sin(a.age*4.5)+.005*Math.sin(a.age*17);
+      a.opacity=clamp(smooth(p/.06)*flicker*(1-smooth((p-.90)/.10)),0,1);
+      if(prev<.49&&p>=.49)result.near=true;
       if(p>=1){
         e.count++;if(!e.seen.includes(a.id))e.seen.push(a.id);
         result.seen=g;e.active=null;
       }
     }else{
-      if(e.wait<=1e-7&&remaining>Math.max(160,speed/3.6*scale*21)){
+      // Checkpoints no longer postpone or discard an apparition.
+      if(e.wait<=1e-7){
         if(!e.deck.length)e.deck=shuffle();
-        const id=e.deck.pop(),g=ghosts.find(x=>x.id===id)||ghosts[0],side=Math.random()<.5?-1:1,d=68+random(0,14);
+        const id=e.deck.pop(),g=ghosts.find(x=>x.id===id)||ghosts[0],side=Math.random()<.5?-1:1,d=35+random(0,10);
         e.wait=INTERVAL;
-        e.active={id:g.id,side,x:side*7.5,y:0,yaw:0,d,startD:d,age:0,duration:random(16,20),progress:0,opacity:0};result.appeared=true;
+        e.active={id:g.id,side,x:side*5.7,y:0,yaw:0,d,startD:d,age:0,duration:random(16,20),progress:0,opacity:0};result.appeared=true;
       }
     }
     return result;
@@ -4035,7 +4066,15 @@ window.SoundEngine = (function () {
       "https://playerservices.streamtheworld.com/api/livestream-redirect/BFMAAC_SC"
     ],
     ikim: revma("kz3pdu9wz2nwv"),
-    kexp: ["https://kexp.streamguys1.com/kexp160.aac","https://kexp.streamguys1.com/kexp64.aac"]
+    kexp: ["https://kexp.streamguys1.com/kexp160.aac","https://kexp.streamguys1.com/kexp64.aac"],
+    // Public broadcaster stream endpoints. Existing eight presets remain unchanged.
+    yes933: ["https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC_SC","https://playerservices.streamtheworld.com/api/livestream-redirect/YES933AAC.aac"],
+    class95: ["https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS95AAC_SC","https://playerservices.streamtheworld.com/api/livestream-redirect/CLASS95AAC.aac"],
+    myfm: revma("hc3unrtbv4uvv"),
+    melody: revma("2u1n6dtbv4uvv"),
+    raaga: revma("1ut6qwtbv4uvv"),
+    minnal: ["https://playerservices.streamtheworld.com/api/livestream-redirect/MINNAL_FMAAC_SC","https://playerservices.streamtheworld.com/api/livestream-redirect/MINNAL_FMAAC.aac"]
+
   };
   let lastError = "";
 
@@ -5790,6 +5829,16 @@ window.SceneRenderer = (function () {
     $("cruiseHelp").textContent=tilt?.enabled?(drive.steerMode==="auto"?(lang==="ms"?"Auto: stereng automatik. Tilt mendatar/tegak kawal laju; pegun kekal laju.":"Auto: hands-free steering. Tilt flatter/upright to adjust speed; steady holds."):(lang==="ms"?"Tilt: kiri/kanan stereng · mendatar tambah laju · tegak perlahan · pegun kekal laju. Pedal mengatasi tilt.":"Tilt: left/right steer · flatter accelerates · upright slows · steady holds speed. Pedals override tilt.")):drive.steerMode==="manual"?(lang==="ms"?"Manual: tahan Minyak 1.2s; lepas untuk kunci. Tekan lagi atau brek untuk batal.":"Manual: hold gas 1.2s, release to lock. Tap again or brake to cancel."):(lang==="ms"?"Tahan Minyak 0.3s; lepas untuk kunci. Tekan lagi atau brek untuk batal.":"Hold gas 0.3s, release to lock. Tap again or brake to cancel.");
   }
   let nextSpeedBeep=0,lastPoliceStatus="",lastSpeedBand=-1;
+  let policeCompact=false;
+  try{policeCompact=localStorage.getItem("konvoi_malam_v3_police_collapsed")==="1";}catch{}
+  function syncPoliceCompact(){
+    const b=$("policeBanner");
+    b.classList.toggle("is-compact",policeCompact);
+    b.setAttribute("aria-expanded",String(!policeCompact));
+    const action=policeCompact?(lang==="ms"?"Buka amaran polis":"Expand police warning"):(lang==="ms"?"Kecilkan amaran polis":"Minimize police warning");
+    b.title=action;b.setAttribute("aria-label",($("policeStatus").textContent||"Police")+" · "+action);
+  }
+
   function syncRoadWarning(active,dt=0){
     const e=state?.roadEvents,spd=active?drive.speed:0,over=spd>110,pursuit=Boolean(active&&e?.pursuit);
     const warning=window.RoadEvents.warning(spd);
@@ -5808,15 +5857,16 @@ window.SceneRenderer = (function () {
     }else{nextSpeedBeep=0;lastSpeedBand=-1;}
     $("policeBanner").classList.toggle("hidden",!pursuit);
     const msg=lang==="ms"?(spd>200?"POLIS · BERHENTI!":"POLIS MENGEJAR · PERLAHANKAN"):(spd>200?"POLICE · STOP!":"POLICE PURSUIT · SLOW DOWN");
-    if(msg!==lastPoliceStatus){$("policeStatus").textContent=msg;lastPoliceStatus=msg;}
-    window.SoundEngine.setPoliceSiren?.(pursuit,spd>200?1:.72);
+    if(msg!==lastPoliceStatus){$("policeStatus").textContent=msg;lastPoliceStatus=msg;syncPoliceCompact();}
+    window.SoundEngine.setPoliceSiren?.(pursuit&&!policeCompact,spd>200?1:.72);
     window.SceneRenderer.setRoadEvents?.(active?e?.active:null,pursuit,active?e?.over200||0:0);
   }
-  function updateRoadEvents(dt,remaining){
+  function updateRoadEvents(dt,remaining,ghostDt=dt){
     const e=window.RoadEvents.ensure(state);
-    const event=window.RoadEvents.step(state,drive.speed,dt,timeScale,remaining);
+    const event=window.RoadEvents.step(state,drive.speed,dt,timeScale,remaining,ghostDt);
     syncRoadWarning(true,dt);
     if(event.appeared||event.near)window.SoundEngine.ghostScare?.(event.near);
+    if(event.appeared){showToast(lang==="ms"?"Ada bayang di hadapan…":"Something is on the road ahead…");saveState();}
     if(event.started){showToast(lang==="ms"?"Polis mengejar! Kurangkan kelajuan.":"Police pursuit! Reduce your speed.");saveState();}
     if(event.cleared){showToast(lang==="ms"?"Pengejaran tamat. Pandu dengan selamat.":"Pursuit ended. Drive safely.");saveState();}
     if(event.seen){
@@ -5846,7 +5896,7 @@ window.SceneRenderer = (function () {
     $("missionScore").textContent=Math.round(state.score*diff.scoreMult).toLocaleString()+" pts";
     $("missionDestination").textContent=(lang==="ms"?"Tiba selamat: ":"Reach safely: ")+route.stops.at(-1).name;
     const pct=Math.min(100,d/r.total*100);$("missionBar").style.width=pct+"%";$("missionDistance").textContent=pct.toFixed(1)+"%";
-    $("missionDelivered").textContent="🧑 "+(state.delivered||0);$("missionDelivered").title=lang==="ms"?"Penumpang dihantar":"Passengers delivered";$("missionGhosts").textContent=(state.anomaliesAvoided||0)+" 👻";
+    $("missionDelivered").textContent="🧑 "+(state.delivered||0);$("missionDelivered").title=lang==="ms"?"Penumpang dihantar":"Passengers delivered";$("missionGhosts").textContent=(state.anomaliesAvoided||0)+" 👻";$("missionRoadSeen").textContent="👁 "+(state.roadEvents?.seen?.length||0)+"/10";$("missionRoadSeen").title=lang==="ms"?"Jenis lembaga jalan yang dilihat":"Unique roadside spirits seen";
     $("mapBtnLabel").textContent=lang==="ms"?"Peta · lokasi":"Map · location";$("timeScaleLabel").textContent=lang==="ms"?"Kelajuan masa":"Time speed";
     if(!$("missionDetails").classList.contains("hidden")&&!$("missionHud").classList.contains("hidden"))renderMiniMap();
     if(!$("modalRouteMap").classList.contains("hidden"))renderMap();
@@ -6108,7 +6158,7 @@ window.SceneRenderer = (function () {
   }
 
   function applyI18n() {
-    syncMissionPanel();syncCruiseUI();syncTiltUI();
+    syncMissionPanel();syncCruiseUI();syncTiltUI();syncPoliceCompact();
     $("missionBrief").textContent=lang==="ms"?"Misi: tiba selamat, hantar penumpang sah dan elak anomali. Skor: +100 segmen selamat · +50 penumpang sampai · +180 halau lembaga · −50 pelanggaran.":"Mission: arrive safely, deliver valid passengers and spot anomalies. Score: +100 safe leg · +50 delivered rider · +180 ghost banished · −50 collision.";
     document.documentElement.lang = lang;
     $("btnLang").textContent = lang === "ms" ? "BM" : "EN";
@@ -6167,7 +6217,8 @@ window.SceneRenderer = (function () {
     drive.legProgress = 0;
     if(state)state.legCollisions=0;
     drive.cruiseSpeed = null;
-    if(state?.roadEvents)state.roadEvents.active=null;
+    // A supernatural encounter pauses at a checkpoint and resumes on the next leg.
+    // Keep the active actor and deck across checkpoints and page reloads.
     syncRoadWarning(false);
     if (!keepMode) drive.steerMode = "semi";
     if ($("btnPedalGas")) $("btnPedalGas").classList.remove("pressed", "locked");
@@ -6494,7 +6545,7 @@ window.SceneRenderer = (function () {
     $("radioDirectLink").textContent=lang==="ms"?"Buka aliran ↗":"Open stream ↗";
     $("radioV2Link").textContent=lang==="ms"?"Uji V2 asal ↗":"Test original V2 ↗";
 
-    const stationSites={bfm:"https://www.bfm.my/",ikim:"https://ikimhub.my/",kexp:"https://www.kexp.org/"};
+    const stationSites={bfm:"https://www.bfm.my/",ikim:"https://ikimhub.my/",kexp:"https://www.kexp.org/",yes933:"https://www.mewatch.sg/list/melisten-Stations-787740",class95:"https://www.mewatch.sg/list/melisten-Stations-787740",myfm:"https://my.syok.my/",melody:"https://melody.my/",raaga:"https://raaga.my/",minnal:"https://rtmklik.rtm.gov.my/radio/nasional/minnal-fm"};
     const stationSite=stationSites[stId];
     $("radioStationSite").classList.toggle("hidden",!stationSite);
     if(stationSite)$("radioStationSite").href=stationSite;
@@ -6531,8 +6582,8 @@ window.SceneRenderer = (function () {
       $("radioReadout").style.color = status === "error" ? "var(--warn)" : "var(--good)";
     } else {
       $("radioReadout").textContent = lang === "ms"
-        ? "Radio dimatikan. Tekan OFF atau pilih stesen Malaysia / USA untuk mula."
-        : "Radio is OFF. Tap OFF or choose a Malaysian / US station to connect.";
+        ? "Radio dimatikan. Tekan OFF atau pilih stesen Malaysia / Singapura / USA untuk mula."
+        : "Radio is OFF. Tap OFF or choose a Malaysian / Singaporean / US station to connect.";
       $("radioReadout").style.color = "var(--muted)";
     }
   }
@@ -7294,6 +7345,11 @@ window.SceneRenderer = (function () {
   }
 
   function bindEvents() {
+    $("policeBanner").addEventListener("click",e=>{
+      e.stopPropagation();policeCompact=!policeCompact;syncPoliceCompact();
+      try{localStorage.setItem("konvoi_malam_v3_police_collapsed",policeCompact?"1":"0");}catch{}
+    });
+
     $("btnTilt").addEventListener("click",toggleTilt);
     $("btnTiltCalibrate").addEventListener("click",()=>{centreTilt();showToast(lang==="ms"?"Halakan telefon lurus untuk titik neutral.":"Hold the phone centred for the new neutral position.");});
     window.addEventListener("deviceorientation",onTilt,{passive:true});
@@ -7794,7 +7850,11 @@ window.SceneRenderer = (function () {
   // Real-time Car Driving Loop (60fps)
   let lastDriveTs = performance.now();
   function driveLoop(now) {
-    const dt = Math.min(0.05, (now - lastDriveTs) / 1000);
+    const rawDt=Math.max(0,(now-lastDriveTs)/1000);
+    const dt=Math.min(.05,rawDt);
+    // Apparition timing uses elapsed visible driving time, not the capped physics
+    // timestep, so a slower desktop/mobile frame rate cannot stretch five minutes.
+    const ghostDt=document.hidden?0:rawDt<=1?rawDt:dt;
     lastDriveTs = now;
 
     if (state && !$("screenPlay").classList.contains("hidden") && state.phase === "driving" && !document.querySelector(".modal-backdrop:not(.hidden)")) {
@@ -7868,7 +7928,7 @@ window.SceneRenderer = (function () {
       const legLen = Math.max(.001, toStop.km - fromStop.km);
       const remaining=(100-drive.legProgress)*legLen*10;
       window.SceneRenderer.setStopAhead(remaining);
-      if(!updateRoadEvents(dt,remaining)){requestAnimationFrame(driveLoop);return;}
+      if(!updateRoadEvents(dt,remaining,ghostDt)){requestAnimationFrame(driveLoop);return;}
 
       if (drive.speed > 4) {
         const legKm = legLen;
@@ -8424,7 +8484,7 @@ function makePerson(name, ghost, roadside=null) {
     const hollow=M("#141b1b",.98);hollow.emissiveIntensity=.025;
     const eyes=M(roadside.look==="shadow"||roadside.look==="crawler"?"#e2a17f":"#d7fff0",.55);eyes.emissiveIntensity=1.15;
     head.add(mesh(G.hollowEyes,hollow),mesh(G.spiritEyes,eyes),mesh(G.hollowMouth,hollow));
-    faceSkin.emissiveIntensity=roadside.look==="shadow"?.20:.63;
+    faceSkin.emissiveIntensity=roadside.look==="shadow"?.42:.96;
   }else{
   head.add(mesh(G.eyeWhite,sclera),mesh(G.iris,iris),mesh(G.pupils,pupil),mesh(G.eyeLids,earShade),mesh(G.brows,brow),mesh(G.nostrils,earShade),mesh(G.lips,lips),mesh(G.mouthLine,earShade));
   }
@@ -8532,14 +8592,14 @@ function ghostMist(root,g){
     w.scale.set(1.25,.49,1);
     root.add(w);wisps.push(w);
   }
-  return {pose(a){wisps.forEach((w,i)=>{w.position.x=(i-1)*.36+Math.sin(a.age*1.4+i)*.18;w.scale.x=1.25+.15*Math.sin(a.age*1.2+i);});},fade(f){wisps.forEach(w=>w.material.opacity=f*.19);},dispose(){wisps.forEach(w=>{w.geometry.dispose();w.material.dispose();w.removeFromParent();});}};
+  return {pose(a){wisps.forEach((w,i)=>{w.position.x=(i-1)*.36+Math.sin(a.age*1.4+i)*.18;w.scale.x=1.25+.15*Math.sin(a.age*1.2+i);});},fade(f){wisps.forEach(w=>w.material.opacity=f*.25);},dispose(){wisps.forEach(w=>{w.geometry.dispose();w.material.dispose();w.removeFromParent();});}};
 }
 
 function makeRoadGhost(g){
   if(g.look==="head"||g.look==="shroud"){
     const root=new THREE.Group(),mats=[];
     const spectral=(color,emissive=.22)=>{const m=std({color,emissive:color,emissiveIntensity:emissive,transparent:true,opacity:.8,roughness:.83});mats.push(m);return m;};
-    const main=spectral(g.color,.56),shadow=spectral("#171c20",.025),eye=spectral("#d9fff0",1.3);
+    const main=spectral(g.color,.82),shadow=spectral("#171c20",.025),eye=spectral("#d9fff0",1.3);
     if(g.look==="shroud"){
       const wrap=mesh(G.roadShroud,main);const face=mesh(G.shroudFace,shadow);root.add(wrap,face,mesh(G.shroudKnot,main),mesh(G.shroudEyes,eye),mesh(G.shroudMouth,shadow));
       root.scale.setScalar(g.height/1.96);
@@ -9246,7 +9306,10 @@ function build(canvas) {
       }
       if(roadsideActor){
         const a=apparition;
-        roadsideActor.root.position.set(a.x,.12+a.y,-a.d);
+        // Roadside reveal, then stalk just left/right of the driver's centre
+        // of view so the close phase is visible in narrow phone windscreens too.
+        const close=smooth(.42,.70,a.progress||0),x=a.x*(1-close)+(cx+.36+(a.side||1)*.62)*close;
+        roadsideActor.root.position.set(x,.12+a.y,-a.d);
         roadsideActor.root.rotation.y=a.yaw;
         roadsideActor.root.visible=a.d>=-1&&a.d<160&&a.opacity>0;
         roadsideActor.pose(a);roadsideActor.fade(a.opacity);
